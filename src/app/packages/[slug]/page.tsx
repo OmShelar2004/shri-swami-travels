@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { packages, vehicleDetails } from "@/config/content";
 import { siteConfig } from "@/config/site";
@@ -10,6 +11,24 @@ import { PhoneIcon, WhatsAppIcon, CheckCircleIcon, ShieldCheckIcon } from "@/com
 
 export function generateStaticParams() {
   return packages.map(({ slug }) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const tour = packages.find((item) => item.slug === slug);
+
+  if (!tour) return {};
+
+  return {
+    title: tour.name,
+    description: tour.summary,
+    alternates: { canonical: `/packages/${tour.slug}` },
+    openGraph: {
+      title: `${tour.name} Tour Package`,
+      description: tour.summary,
+      images: [{ url: tour.image, alt: tour.imageAlt }],
+    },
+  };
 }
 
 export default async function PackageDetailPage({

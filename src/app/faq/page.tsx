@@ -3,6 +3,12 @@ import { PageHero } from "@/components/page-hero";
 import { SiteLayout } from "@/components/site-layout";
 import { PhoneIcon, WhatsAppIcon } from "@/components/icons";
 
+export const metadata: Metadata = {
+  title: "Frequently Asked Questions",
+  description: "Answers about Shri Swami Travels tour packages, vehicle rentals, pickup points, bookings, and travel planning.",
+  alternates: { canonical: "/faq" },
+};
+
 const faqs = [
   {
     q: "How do I confirm a tour package price?",
@@ -93,3 +99,4 @@ export default function FaqPage() {
     </SiteLayout>
   );
 }
+import type { Metadata } from "next";

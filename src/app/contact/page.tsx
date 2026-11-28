@@ -4,6 +4,12 @@ import { SiteLayout } from "@/components/site-layout";
 import { EnquiryForm } from "@/components/enquiry-form";
 import { PhoneIcon, WhatsAppIcon, CompassIcon } from "@/components/icons";
 
+export const metadata: Metadata = {
+  title: "Contact Us",
+  description: "Contact Shri Swami Travels for tour package details, departure schedules, vehicle rental quotations, and travel assistance.",
+  alternates: { canonical: "/contact" },
+};
+
 export default function ContactPage() {
   return (
     <SiteLayout>
@@ -89,3 +95,4 @@ export default function ContactPage() {
     </SiteLayout>
   );
 }
+import type { Metadata } from "next";

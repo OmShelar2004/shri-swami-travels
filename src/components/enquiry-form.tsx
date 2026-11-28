@@ -19,10 +19,12 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
   const [travelDate, setTravelDate] = useState("");
   const [travellers, setTravellers] = useState("");
   const [notes, setNotes] = useState("");
+  const [website, setWebsite] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
       setErrorMessage("Please enter your full name.");
@@ -34,7 +36,25 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
       return;
     }
     setErrorMessage("");
-    setSubmitted(true);
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName, phone, serviceType, selection, travelDate, travellers, notes, website }),
+      });
+      const result = await response.json().catch(() => null) as { error?: string } | null;
+      if (!response.ok) {
+        setErrorMessage(result?.error ?? "We could not send your enquiry. Please try again or contact us on WhatsApp.");
+        return;
+      }
+      setSubmitted(true);
+    } catch {
+      setErrorMessage("We could not send your enquiry. Please check your connection or contact us on WhatsApp.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getWhatsAppMessage = () => {
@@ -104,6 +124,17 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
           Share your travel plan. Our team will get back to you with custom itinerary and quotation.
         </p>
       </div>
+
+      <input
+        type="text"
+        name="website"
+        value={website}
+        onChange={(event) => setWebsite(event.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="hidden"
+      />
 
       {/* Service Type Selector */}
       <div>
@@ -265,9 +296,10 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
       <div className="flex flex-col gap-3 pt-2 sm:flex-row">
         <button
           type="submit"
+          disabled={isSubmitting}
           className="flex-1 rounded-lg bg-amber-400 px-6 py-3 text-center text-sm font-bold text-blue-950 shadow transition hover:bg-amber-300"
         >
-          Submit Enquiry
+          {isSubmitting ? "Sending Enquiry…" : "Submit Enquiry"}
         </button>
         <button
           type="button"

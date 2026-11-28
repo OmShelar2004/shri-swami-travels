@@ -4,13 +4,15 @@ Swami Travels, a Maharashtra-based travel business. The planned
 platform will help customers explore tour packages, enquire about
 vehicle rentals, request bookings and, once the payment workflow is
 implemented and verified, pay online.
-Project status: Initial planning / development in progress. This
-README describes the intended product and architecture. Update the
-implementation, setup and testing sections as features are added and
-verified.
+Project status: Public website foundation implemented. The site supports
+destination/package discovery, fleet browsing, WhatsApp/call contact, and a
+server-validated enquiry flow that persists to Supabase after production
+credentials and the included database migration are configured. Online payment,
+customer accounts, and a staff admin dashboard remain future phases.
 
 Table of Contents
 - Project Overview
+- Current Implementation
 - Business and Services
 - Planned Website Features
 - Planned Technology Stack
@@ -43,6 +45,24 @@ records.
 The website should be designed for mobile-first use, clear navigation,
 accessibility, search-engine discoverability and maintainability by
 future developers.
+
+Current Implementation
+- Responsive pages for packages, destinations, fleet, booking, contact, FAQ,
+  and legal-policy placeholders.
+- A cinematic home-page hero with a GSAP entrance timeline and reduced-motion
+  support.
+- A server-side enquiry API at `POST /api/enquiries` that validates input,
+  applies origin and request-size checks, uses a honeypot, and saves valid
+  enquiries to Supabase's `customer_enquiries` table.
+- Route metadata, canonical URLs, `robots.txt`, and `sitemap.xml` for search
+  engines and social sharing.
+- Security headers, nonce-based Content Security Policy, production HSTS, and
+  browser permission restrictions.
+- GitHub Actions checks for production dependency audits, tests, linting,
+  production builds, and secret scanning. Dependabot checks dependencies weekly.
+
+Before launch, configure Supabase and production secrets, publish approved
+legal/business information, connect the real domain, and complete final QA.
 Business and Services
 Tour packages and destinations
 The following destinations and package categories have been supplied by
@@ -110,7 +130,7 @@ Public website
 - FAQ, privacy policy, terms and conditions, and cancellation/refund
   policy.
 - Responsive layout for mobile, tablet and desktop.
-- Search-engine metadata, sitemap and robots configuration.
+- Search-engine metadata, sitemap and robots configuration. **Implemented.**
 Customer booking experience
 - Select a package and available departure.
 - Select traveller count and supported options.
@@ -287,15 +307,15 @@ Recommended coverage:
 - Concurrency tests for the final available seats.
 - Admin authorization and customer-data access tests.
 - Responsive layout, accessibility and cross-browser checks.
-Before merging changes, run the checks actually defined in the
-repository, such as:
-npm run lint
-npm run typecheck
-npm test
-npm run build
-These scripts are examples; verify that each script exists in
-package.json. Do not report a check as passing unless it has been run
-successfully.
+Before merging changes, run:
+
+```bash
+npm run check
+```
+
+This runs the production dependency audit, automated tests, ESLint, and the
+production build. The same checks run in GitHub Actions on pushes, pull
+requests, and a weekly schedule.
 Development Workflow
 - Keep main stable.
 - Use focused feature branches for changes.
@@ -324,21 +344,15 @@ Before production launch, obtain written confirmation of:
 Do not publish sample prices, placeholder reviews, invented hotel
 details or unverified availability.
 Project Roadmap
-1. Inspect the existing repository and confirm the actual framework and
-   dependencies.
-2. Establish the application foundation, linting, type checking and
-   documentation.
-3. Implement the responsive public website and destination pages.
-4. Design and migrate the database schema.
-5. Implement authentication and role-based admin access.
-6. Implement package, vehicle and departure management.
-7. Implement safe booking and seat-reservation logic.
-8. Integrate and test Razorpay in test mode.
-9. Build customer booking views and admin reporting.
-10. Complete security, accessibility, performance and end-to-end
-    testing.
-11. Configure production hosting, domain, backups, monitoring and Google
-    Search Console.
+1. **Completed:** responsive public website, destination pages, fleet, enquiry
+   UI, SEO foundation, and automated quality checks.
+2. **Completed in code:** Supabase schema and server-side enquiry persistence.
+   Apply the migration to the production project before accepting live leads.
+3. **Next:** complete accessibility, mobile, and performance QA.
+4. **Next:** configure production hosting, domain, backups, monitoring,
+   bot protection, and Google Search Console.
+5. **Future phase:** authenticated admin access, package/departure management,
+   seat reservations, Razorpay payments, customer accounts, and reporting.
 Contact
 Shri Swami Travels
 Phone: 9323923183 | 9324923183 | 9076024545

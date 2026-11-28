@@ -12,6 +12,7 @@ import Link from "next/link";
 import { packages, services } from "@/config/content";
 import { siteConfig } from "@/config/site";
 import { SiteLayout } from "@/components/site-layout";
+import { CinematicHero } from "@/components/cinematic-hero";
 import {
   ShieldCheckIcon,
   BusIcon,
@@ -97,48 +98,10 @@ export default function Home() {
   return (
     <SiteLayout>
       {/* 1. Hero Section */}
-      <section className="relative isolate min-h-[500px] overflow-hidden bg-blue-950 text-white sm:min-h-[560px]">
-        <Image
-          src="/images/destinations/mahabaleshwar.png"
-          alt="Scenic Western Ghats mountain road in Maharashtra"
-          fill
-          priority
-          className="-z-20 object-cover"
-          sizes="100vw"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-blue-950 via-blue-950/85 to-blue-950/30" />
-
-        <div className="mx-auto flex min-h-[500px] max-w-7xl items-center px-5 py-16 sm:min-h-[560px] lg:px-8">
-          <div className="max-w-2xl">
-            <span className="inline-block rounded-full bg-amber-400/20 px-3.5 py-1 text-xs font-bold tracking-widest text-amber-300 uppercase backdrop-blur-sm border border-amber-400/30">
-              {t.hero.eyebrow}
-            </span>
-            <h1 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-6xl sm:leading-tight">
-              {t.hero.title}
-            </h1>
-            <p className="mt-4 text-base leading-7 text-slate-200 sm:text-lg">
-              {t.hero.subtitle}
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                href="/packages"
-                className="rounded-lg bg-amber-400 px-6 py-3.5 text-sm font-bold text-blue-950 shadow-md transition hover:bg-amber-300"
-              >
-                {t.hero.exploreBtn}
-              </Link>
-              <Link
-                href="/contact"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/60 bg-blue-950/40 px-6 py-3.5 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-blue-950"
-              >
-                {t.hero.contactBtn}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CinematicHero />
 
       {/* 2. Our Services - Compact Visual Cards */}
-      <section className="bg-slate-50 py-16">
+      <section id="services" className="bg-slate-50 py-16">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
           <div className="text-center">
             <p className="text-xs font-bold tracking-[.2em] text-amber-700 uppercase">
