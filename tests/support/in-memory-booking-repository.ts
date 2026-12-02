@@ -1,0 +1,111 @@
+import { BookingError } from "@/features/bookings/booking-errors";
+import type {
+  BookingRepository,
+  CreateBookingRecordInput,
+  CustomerBooking,
+  DepartureForBooking,
+} from "@/features/bookings/booking-service";
+
+/**
+ * Test double that mirrors the contract of the Supabase repository and the
+ * `create_customer_booking` database function (seat holds, expiry, idempotency,
+ * snapshots). The real SQL behaviour is covered by supabase/tests/booking_system.test.sql.
+ */
+export class InMemoryBookingRepository implements BookingRepository {
+  departures = new Map<string, DepartureForBooking & { totalSeats: number; packageTitle: string }>();
+  bookings: (CustomerBooking & { customerId: string; idempotencyKey: string; fingerprint: string; departureId: string; holdExpiresAtMs: number })[] = [];
+  createCalls: CreateBookingRecordInput[] = [];
+
+  constructor(private readonly clock: () => Date) {}
+
+  heldOrConfirmedSeats(departureId: string) {
+    this.expireHolds();
+    return this.bookings
+      .filter((booking) => booking.departureId === departureId && booking.status === "PENDING_PAYMENT")
+      .reduce((sum, booking) => sum + booking.travellerCount, 0);
+  }
+
+  private expireHolds() {
+    for (const booking of this.bookings) {
+      if (booking.status === "PENDING_PAYMENT" && booking.holdExpiresAtMs <= this.clock().getTime()) {
+        booking.status = "EXPIRED";
+        booking.holdExpiresAt = null;
+      }
+    }
+  }
+
+  async findIdempotentRequest(idempotencyKey: string) {
+    const booking = this.bookings.find((candidate) => candidate.idempotencyKey === idempotencyKey);
+    return booking ? { customerId: booking.customerId, requestFingerprint: booking.fingerprint } : null;
+  }
+
+  async findDepartureForBooking(departureId: string) {
+    const departure = this.departures.get(departureId);
+    return departure ? structuredClone(departure) : null;
+  }
+
+  async createBooking(input: CreateBookingRecordInput) {
+    this.createCalls.push(input);
+    this.expireHolds();
+    const existing = this.bookings.find((booking) => booking.idempotencyKey === input.idempotencyKey);
+    if (existing) {
+      if (existing.customerId !== input.customerId || existing.fingerprint !== input.requestFingerprint) {
+        throw new BookingError("IDEMPOTENCY_CONFLICT");
+      }
+      return { bookingReference: existing.reference, status: existing.status, replayed: true };
+    }
+    if (!input.quote) throw new BookingError("QUOTE_STALE");
+
+    const departure = this.departures.get(input.departureId);
+    if (!departure) throw new BookingError("DEPARTURE_NOT_FOUND");
+    const seats = input.travellers.length;
+    if (departure.totalSeats - this.heldOrConfirmedSeats(input.departureId) < seats) {
+      throw new BookingError("INSUFFICIENT_SEATS");
+    }
+
+    const now = this.clock();
+    const holdExpiresAtMs = now.getTime() + (departure.pricingRule?.holdDurationMinutes ?? 10) * 60_000;
+    const reference = `SST-${String(this.bookings.length + 1).padStart(8, "0")}`;
+    this.bookings.push({
+      customerId: input.customerId,
+      idempotencyKey: input.idempotencyKey,
+      fingerprint: input.requestFingerprint,
+      departureId: input.departureId,
+      holdExpiresAtMs,
+      reference,
+      status: "PENDING_PAYMENT",
+      paymentStatus: "UNPAID",
+      paymentPlan: input.quote.paymentPlan,
+      packageTitle: departure.packageTitle,
+      departureAt: departure.departureAt.toISOString(),
+      travellerCount: seats,
+      travellers: input.travellers.map((traveller) => ({ type: traveller.type, fullName: traveller.fullName, age: traveller.age ?? null })),
+      currency: "INR",
+      totalAmountPaise: input.quote.totalAmountPaise,
+      initialAmountDuePaise: input.quote.initialAmountDuePaise,
+      balanceAmountDuePaise: input.quote.balanceAmountDuePaise,
+      amountPaidPaise: 0,
+      outstandingAmountPaise: input.quote.totalAmountPaise,
+      balanceDueAt: null,
+      holdExpiresAt: new Date(holdExpiresAtMs).toISOString(),
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    });
+    return { bookingReference: reference, status: "PENDING_PAYMENT" as const, replayed: false };
+  }
+
+  async listCustomerBookings(customerId: string) {
+    return this.bookings.filter((booking) => booking.customerId === customerId).map((booking) => this.toCustomerBooking(booking));
+  }
+
+  async findCustomerBooking(customerId: string, reference: string) {
+    const booking = this.bookings.find((candidate) => candidate.customerId === customerId && candidate.reference === reference);
+    return booking ? this.toCustomerBooking(booking) : null;
+  }
+
+  private toCustomerBooking(booking: InMemoryBookingRepository["bookings"][number]): CustomerBooking {
+    const publicFields: Partial<typeof booking> = { ...booking };
+    for (const key of ["customerId", "idempotencyKey", "fingerprint", "departureId", "holdExpiresAtMs"] as const) delete publicFields[key];
+    return structuredClone(publicFields) as CustomerBooking;
+  }
+}
