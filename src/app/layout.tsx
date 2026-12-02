@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
 
@@ -29,7 +30,11 @@ export const metadata: Metadata = {
 import { LanguageProvider } from "@/context/language-context";
 import { VisualEnhancements } from "@/components/visual-enhancements";
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Reading the request headers renders every page per request, so Next.js adds the CSP
+  // nonce from src/proxy.ts to its scripts. Pre-built pages carry no nonce and the browser
+  // would block all of their JavaScript.
+  await headers();
   return (
     <html lang="en" className="h-full">
       <body className="min-h-full flex flex-col">

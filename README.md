@@ -61,7 +61,12 @@ Current Implementation
 - GitHub Actions checks for production dependency audits, tests, linting,
   production builds, and secret scanning. Dependabot checks dependencies weekly.
 - A forward-only Supabase booking foundation and inventory-engine migrations are
-  committed but intentionally not applied to a live database.
+  committed. They are applied to the Supabase test project only, not to a live
+  production database.
+- A core booking backend (Milestone 3): `POST /api/bookings`, `GET /api/bookings`
+  and `GET /api/bookings/{reference}` for signed-in customers, server-side INR
+  pricing (full or 30% advance), 10-minute seat holds and booking status history.
+  It has no UI and no payment collection yet.
 
 Before launch, configure Supabase and production secrets, publish approved
 legal/business information, connect the real domain, and complete final QA.
@@ -116,13 +121,56 @@ or enquiry experience.
   functions are revoked from public/browser roles and granted only to
   Supabase's `service_role`.
 
+### Completed core booking system (Milestone 3)
+
+- Server-side booking creation for signed-in Supabase Auth customers: validation,
+  published/open/cutoff checks, atomic seat hold through the Milestone 2 engine,
+  `SST-XXXXXXXX` booking references, travellers, and status history.
+- Integer-paise pricing from `package_pricing_rules`: full payment, or 30% advance
+  with 70% balance due 7 days before departure (advance refused inside 7 days).
+  Rounding: advance rounded up to the paisa, balance is the remainder.
+- Immutable package, departure, pricing and payment-rule snapshots on each booking.
+- Idempotent retries, expired-hold handling (`EXPIRED` status), separate booking
+  and payment status, and customer-only access through RLS plus explicit ownership checks.
+- Fixes to the Milestone 2 SQL (missing-inventory guard, late-payment check,
+  timezone-safe hold expiry). See `docs/booking-architecture.md`.
+- Booking limits: at most 3 unpaid bookings and 10 new bookings per hour per
+  customer (database-enforced), plus a per-IP limit on the booking endpoint.
+- Unit/route tests (Vitest) and a SQL integration test suite that passed on a
+  disposable PostgreSQL 16 database and, on 2026-12-03, on the Supabase test
+  project `shri-swami-travels-test` (see `docs/testing.md`).
+
+### Completed customer sign-in and booking pages
+
+- Email one-time-link sign-in (Supabase Auth), sign-out, and a "My bookings" page.
+- `/book`: choose a package and departure, see seats left and the price, add
+  travellers, pick full or 30% advance payment, and book.
+- Hidden behind `NEXT_PUBLIC_ONLINE_BOOKING_ENABLED` (off by default) until online
+  payment exists. The enquiry form is unchanged. Setup steps: `docs/customer-accounts.md`.
+
+### Fixed: JavaScript blocked in production builds
+
+The strict security policy (CSP) blocked all of the site's JavaScript in production builds,
+including the enquiry form, language switch and hero animation, because pages were pre-built
+without the per-request nonce. Pages now render per request. See "Content Security Policy"
+in `docs/architecture.md`.
+
 ### Important current limits
 
-- No Supabase project has been configured or migrated from this repository.
-- There is no customer login, staff admin UI, Razorpay integration, webhook,
-  live booking endpoint, or payment collection UI yet.
-- The inventory SQL has passed repository quality checks but needs execution
-  against a Supabase test database before it can be called production-ready.
+- Only a Supabase **test** project (`shri-swami-travels-test`) has been migrated. No
+  production Supabase project exists yet, and the website is not yet connected to one.
+- There is no staff admin UI, Razorpay integration, webhook, or payment collection
+  yet, so online booking stays switched off in production.
+- Email sign-in needs Supabase redirect URLs and, before launch, custom SMTP
+  (see `docs/customer-accounts.md`). The new pages are English-only.
+- The booking/inventory SQL passes its integration tests on plain PostgreSQL 16 and on
+  the Supabase test project. The website pages and email sign-in have not yet been tried
+  end to end against that project.
+- New departures get their seat-inventory row automatically, but each package still
+  needs an active `package_pricing_rules` row (entered in Supabase) before it can be
+  booked. There is no admin screen for this yet.
+- Table `created_at`/`updated_at` defaults use `timezone('utc', now())`, so the
+  database timezone must stay UTC (the Supabase default).
 - Existing package descriptions, promotional prices, dates, legal pages, and
   contact details still require stakeholder approval before public launch.
 Business and Services
@@ -409,16 +457,16 @@ Project Roadmap
 1. **Completed:** public website, destination/fleet/package browsing, enquiry
    UI, cinematic hero, multilingual structure, SEO foundation, security
    headers, quality automation, and secret scanning.
-2. **Completed in code, not applied:** Supabase initial/booking foundation and
-   inventory-engine migrations. Apply and test them in a dedicated Supabase
-   test project before production use.
-3. **Next booking milestone:** database integration tests for concurrent
-   inventory, expired/duplicate holds, late payments, RLS, and authorization.
-4. **Next booking milestone:** trusted server-side booking calculation and
-   booking-creation endpoints using stored pricing rules and snapshots.
-5. **Future booking milestones:** Razorpay test-mode orders, signature and
-   webhook verification, balance payments, cancellation review, refunds, and
-   an authenticated admin management experience.
+2. **Completed and tested on the Supabase test project:** Supabase initial/booking
+   foundation and inventory-engine migrations. Not yet applied to production.
+3. **Completed in code (Milestone 3):** core booking backend: booking creation,
+   server-side pricing, snapshots, statuses, idempotency, customer access, booking
+   limits, email sign-in, booking and My-bookings pages (behind a switch), and tests. SQL integration tests pass locally and on the Supabase test project.
+4. **Next booking milestone (Milestone 4):** Razorpay test-mode orders for the
+   initial amount, signature and webhook verification, and the payment-driven
+   status changes (`BALANCE_PENDING` / `CONFIRMED`, `payment_status`).
+5. **Future booking milestones:** balance payments and reminders, cancellation review, refunds, and an authenticated
+   admin experience (departures, inventory rows, pricing rules).
 6. **Launch readiness:** stakeholder-approved content/policies, Supabase
    production configuration, durable bot protection/rate limiting, domain,
    hosting, backups, monitoring, Google Search Console, accessibility/mobile

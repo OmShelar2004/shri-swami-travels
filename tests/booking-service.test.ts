@@ -1,0 +1,214 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { BookingError, bookingErrorFromDatabaseMessage } from "@/features/bookings/booking-errors";
+import { createBooking, getCustomerBooking, listCustomerBookings } from "@/features/bookings/booking-service";
+import { canTransitionBooking } from "@/features/bookings/booking-status";
+import { InMemoryBookingRepository } from "./support/in-memory-booking-repository";
+
+const CUSTOMER_A = "aaaaaaaa-0000-4000-8000-000000000001";
+const CUSTOMER_B = "bbbbbbbb-0000-4000-8000-000000000002";
+const DEPARTURE = "9da48dde-6ae5-4b1d-9e18-84ab561a1d07";
+const SMALL_DEPARTURE = "9da48dde-6ae5-4b1d-9e18-84ab561a1d08";
+
+let currentTime: Date;
+let repository: InMemoryBookingRepository;
+
+function request(overrides: Record<string, unknown> = {}) {
+  return {
+    departureId: DEPARTURE,
+    paymentPlan: "ADVANCE",
+    fullName: "Asha Patil",
+    email: "asha@example.com",
+    mobileNumber: "+91 9323923183",
+    adults: 2,
+    children: 0,
+    travellers: [
+      { type: "ADULT", fullName: "Asha Patil" },
+      { type: "ADULT", fullName: "Ravi Patil" },
+    ],
+    idempotencyKey: crypto.randomUUID(),
+    ...overrides,
+  };
+}
+
+function addDeparture(id: string, overrides: Record<string, unknown> = {}) {
+  repository.departures.set(id, {
+    departureId: id,
+    departureAt: new Date("2027-01-01T01:30:00.000Z"),
+    bookingCutoffAt: null,
+    departureStatus: "OPEN",
+    isBookable: true,
+    departureUpdatedAt: "2026-11-30T00:00:00.000Z",
+    packageIsPublished: true,
+    packageUpdatedAt: "2026-11-30T00:00:00.000Z",
+    packageTitle: "Test package",
+    totalSeats: 10,
+    pricingRule: {
+      id: "rule-1",
+      adultPricePaise: 333_333,
+      childPricePaise: 200_000,
+      advancePaymentPercent: 30,
+      fullPaymentWindowDays: 7,
+      holdDurationMinutes: 10,
+      updatedAt: "2026-11-30T00:00:00.000Z",
+    },
+    ...overrides,
+  });
+}
+
+async function expectBookingError(promise: Promise<unknown>, code: string) {
+  await expect(promise).rejects.toBeInstanceOf(BookingError);
+  await expect(promise).rejects.toMatchObject({ code });
+}
+
+beforeEach(() => {
+  currentTime = new Date("2026-12-02T06:30:00.000Z");
+  repository = new InMemoryBookingRepository(() => currentTime);
+  addDeparture(DEPARTURE);
+  addDeparture(SMALL_DEPARTURE, { totalSeats: 2 });
+});
+
+function book(customerId: string | null, body: unknown) {
+  return createBooking({ repository, customerId, body, now: currentTime });
+}
+
+describe("createBooking", () => {
+  it("creates a pending booking with server-calculated amounts and a seat hold", async () => {
+    const { booking, replayed } = await book(CUSTOMER_A, request());
+    expect(replayed).toBe(false);
+    expect(booking).toMatchObject({
+      status: "PENDING_PAYMENT",
+      paymentStatus: "UNPAID",
+      paymentPlan: "ADVANCE",
+      travellerCount: 2,
+      totalAmountPaise: 666_666,
+      initialAmountDuePaise: 200_000,
+      balanceAmountDuePaise: 466_666,
+      amountPaidPaise: 0,
+      outstandingAmountPaise: 666_666,
+    });
+    expect(booking.holdExpiresAt).toBe("2026-12-02T06:40:00.000Z");
+    expect(repository.createCalls[0].customerId).toBe(CUSTOMER_A);
+  });
+
+  it("ignores any price, customer id or status supplied by the browser", async () => {
+    await book(CUSTOMER_A, request({ totalAmountPaise: 1, customerId: CUSTOMER_B, status: "CONFIRMED" }));
+    const call = repository.createCalls[0];
+    expect(call.customerId).toBe(CUSTOMER_A);
+    expect(call.quote?.totalAmountPaise).toBe(666_666);
+  });
+
+  it("rejects an unknown departure", async () => {
+    await expectBookingError(book(CUSTOMER_A, request({ departureId: "00000000-0000-4000-8000-000000000000" })), "DEPARTURE_NOT_FOUND");
+  });
+
+  it.each([
+    ["unpublished package", { packageIsPublished: false }],
+    ["cancelled departure", { departureStatus: "CANCELLED" }],
+    ["draft departure", { departureStatus: "DRAFT", isBookable: false }],
+  ])("rejects a %s", async (_label, overrides) => {
+    addDeparture(DEPARTURE, overrides);
+    await expectBookingError(book(CUSTOMER_A, request()), "DEPARTURE_NOT_BOOKABLE");
+  });
+
+  it("rejects a departure whose booking cutoff has passed", async () => {
+    addDeparture(DEPARTURE, { bookingCutoffAt: new Date(currentTime.getTime() - 1) });
+    await expectBookingError(book(CUSTOMER_A, request()), "BOOKING_CLOSED");
+  });
+
+  it("rejects a departure with no active pricing rule instead of inventing a price", async () => {
+    addDeparture(DEPARTURE, { pricingRule: null });
+    await expectBookingError(book(CUSTOMER_A, request()), "PRICING_UNAVAILABLE");
+  });
+
+  it("rejects a booking when there are not enough seats", async () => {
+    await book(CUSTOMER_A, request({ departureId: SMALL_DEPARTURE }));
+    await expectBookingError(book(CUSTOMER_B, request({ departureId: SMALL_DEPARTURE })), "INSUFFICIENT_SEATS");
+  });
+
+  it("requires full payment within 7 days of departure", async () => {
+    addDeparture(DEPARTURE, { departureAt: new Date(currentTime.getTime() + 5 * 24 * 60 * 60 * 1000) });
+    await expectBookingError(book(CUSTOMER_A, request()), "ADVANCE_NOT_AVAILABLE");
+    const { booking } = await book(CUSTOMER_A, request({ paymentPlan: "FULL" }));
+    expect(booking.initialAmountDuePaise).toBe(booking.totalAmountPaise);
+  });
+
+  it("rejects invalid traveller details", async () => {
+    await expectBookingError(book(CUSTOMER_A, request({ adults: 3 })), "INVALID_REQUEST");
+    await expectBookingError(book(CUSTOMER_A, { ...request(), email: "not-an-email" }), "INVALID_REQUEST");
+  });
+
+  it("returns the original booking for a duplicate request without holding more seats", async () => {
+    const body = request({ departureId: SMALL_DEPARTURE });
+    const first = await book(CUSTOMER_A, body);
+    const second = await book(CUSTOMER_A, body);
+    expect(second.replayed).toBe(true);
+    expect(second.booking.reference).toBe(first.booking.reference);
+    expect(repository.bookings).toHaveLength(1);
+    expect(repository.heldOrConfirmedSeats(SMALL_DEPARTURE)).toBe(2);
+  });
+
+  it("rejects reuse of an idempotency key for a different request or customer", async () => {
+    const body = request();
+    await book(CUSTOMER_A, body);
+    await expectBookingError(book(CUSTOMER_B, body), "IDEMPOTENCY_CONFLICT");
+    await expectBookingError(book(CUSTOMER_A, { ...body, paymentPlan: "FULL" }), "IDEMPOTENCY_CONFLICT");
+  });
+
+  it("reports an expired seat hold and releases the seats", async () => {
+    const body = request({ departureId: SMALL_DEPARTURE });
+    await book(CUSTOMER_A, body);
+    currentTime = new Date(currentTime.getTime() + 11 * 60_000);
+    await expectBookingError(book(CUSTOMER_A, body), "SEAT_HOLD_EXPIRED");
+    expect(repository.heldOrConfirmedSeats(SMALL_DEPARTURE)).toBe(0);
+    await expect(book(CUSTOMER_B, request({ departureId: SMALL_DEPARTURE }))).resolves.toBeTruthy();
+  });
+
+  it("keeps the original price snapshot after the package price changes", async () => {
+    const body = request();
+    const { booking } = await book(CUSTOMER_A, body);
+    addDeparture(DEPARTURE, { pricingRule: { ...repository.departures.get(DEPARTURE)!.pricingRule!, adultPricePaise: 999_999, updatedAt: "2026-12-02T00:00:00.000Z" } });
+
+    const replay = await book(CUSTOMER_A, body);
+    expect(replay.booking.totalAmountPaise).toBe(booking.totalAmountPaise);
+    expect((await getCustomerBooking({ repository, customerId: CUSTOMER_A, reference: booking.reference })).totalAmountPaise).toBe(666_666);
+
+    const newBooking = await book(CUSTOMER_A, request());
+    expect(newBooking.booking.totalAmountPaise).toBe(1_999_998);
+  });
+});
+
+describe("database error mapping", () => {
+  it("maps database limit errors to friendly 429 responses", () => {
+    expect(bookingErrorFromDatabaseMessage("SST_TOO_MANY_PENDING_BOOKINGS")).toMatchObject({ code: "TOO_MANY_PENDING_BOOKINGS", status: 429 });
+    expect(bookingErrorFromDatabaseMessage("SST_BOOKING_RATE_LIMITED")).toMatchObject({ code: "BOOKING_RATE_LIMITED", status: 429 });
+    expect(bookingErrorFromDatabaseMessage("insufficient seats")).toMatchObject({ code: "INSUFFICIENT_SEATS" });
+    expect(bookingErrorFromDatabaseMessage("something unexpected")).toMatchObject({ code: "UNAVAILABLE", status: 503 });
+  });
+});
+
+describe("customer booking access", () => {
+  it("requires a signed-in customer for every booking operation", async () => {
+    await expectBookingError(book(null, request()), "UNAUTHENTICATED");
+    await expectBookingError(listCustomerBookings({ repository, customerId: null }), "UNAUTHENTICATED");
+    await expectBookingError(getCustomerBooking({ repository, customerId: null, reference: "SST-00000001" }), "UNAUTHENTICATED");
+  });
+
+  it("hides another customer's booking behind the same not-found response", async () => {
+    const { booking } = await book(CUSTOMER_A, request());
+    await expectBookingError(getCustomerBooking({ repository, customerId: CUSTOMER_B, reference: booking.reference }), "BOOKING_NOT_FOUND");
+    await expectBookingError(getCustomerBooking({ repository, customerId: CUSTOMER_B, reference: "SST-99999999" }), "BOOKING_NOT_FOUND");
+    await expectBookingError(getCustomerBooking({ repository, customerId: CUSTOMER_B, reference: "../../admin" }), "BOOKING_NOT_FOUND");
+    expect(await listCustomerBookings({ repository, customerId: CUSTOMER_B })).toEqual([]);
+    expect(await listCustomerBookings({ repository, customerId: CUSTOMER_A })).toHaveLength(1);
+  });
+});
+
+describe("booking lifecycle", () => {
+  it("only allows documented transitions", () => {
+    expect(canTransitionBooking("PENDING_PAYMENT", "BALANCE_PENDING")).toBe(true);
+    expect(canTransitionBooking("PENDING_PAYMENT", "EXPIRED")).toBe(true);
+    expect(canTransitionBooking("EXPIRED", "PENDING_PAYMENT")).toBe(false);
+    expect(canTransitionBooking("REFUNDED", "CONFIRMED")).toBe(false);
+    expect(canTransitionBooking("CONFIRMED", "REFUNDED")).toBe(false);
+  });
+});

@@ -1,6 +1,6 @@
 # Database schema and security
 
-The initial schema lives in `supabase/migrations/20261031210000_initial_booking_platform.sql`. It is version-controlled but has not been applied to a Supabase project.
+The initial schema lives in `supabase/migrations/20261031210000_initial_booking_platform.sql`. It is version-controlled. All migrations have been applied to the Supabase test project (see `docs/testing.md`) but not yet to a production project.
 
 ## Core relationships
 
@@ -17,7 +17,7 @@ All monetary values are stored as integer paise. Package-level descriptive infor
 
 ## Capacity and booking safety
 
-The schema constrains `reserved_seats` to be non-negative and no greater than departure capacity. The upcoming booking service will use a PostgreSQL transaction or RPC to atomically lock a departure, remove expired holds, verify capacity, calculate trusted pricing, and create a pending booking.
+Seat capacity lives in `departure_inventory` (Milestone 2). Bookings are created only by the `create_customer_booking` function (Milestone 3), which locks the departure, expires stale holds, re-verifies pricing, and places the hold in one transaction. See `docs/booking-architecture.md`.
 
 Browser-submitted totals and confirmation claims will never be accepted.
 
