@@ -259,7 +259,7 @@ const en: Translations = {
     contactTeam: "Contact Team",
     directBooking: "Direct Booking",
     viewContact: "View Contact",
-    copyright: "© 2024 Shri Swami Travels. All rights reserved.",
+    copyright: "© 2026 Shri Swami Travels. All rights reserved.",
     tourPackages: "Tour Packages",
     destinations: "Destinations",
     vehicleFleet: "Vehicle Fleet",
