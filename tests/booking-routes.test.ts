@@ -29,7 +29,7 @@ const body = {
   mobileNumber: "+91 9323923183",
   adults: 1,
   travellers: [{ type: "ADULT", fullName: "Asha Patil" }],
-  idempotencyKey: "8abf730c-aa5f-4ca2-8f5b-0870c7cf0e61",
+  idempotencyKey: "00000000-0000-4000-8000-000000000001",
   totalAmountPaise: 1,
 };
 

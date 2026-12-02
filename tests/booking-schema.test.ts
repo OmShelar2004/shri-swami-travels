@@ -12,7 +12,7 @@ const validRequest = {
     { type: "ADULT", fullName: "Asha Patil" },
     { type: "ADULT", fullName: "Ravi Patil" },
   ],
-  idempotencyKey: "8abf730c-aa5f-4ca2-8f5b-0870c7cf0e61",
+  idempotencyKey: "00000000-0000-4000-8000-000000000001",
 };
 
 describe("bookingRequestSchema", () => {
