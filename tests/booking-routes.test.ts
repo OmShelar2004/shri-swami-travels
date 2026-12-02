@@ -59,6 +59,17 @@ describe("/api/bookings", () => {
     expect((await listBookings()).status).toBe(401);
   });
 
+  it("limits repeated booking attempts from one address", async () => {
+    context.customerId = CUSTOMER_A;
+    const headers = { "x-forwarded-for": "203.0.113.9" };
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 21; attempt += 1) {
+      statuses.push((await createBookingRoute(postRequest({ ...body, idempotencyKey: crypto.randomUUID() }, headers))).status);
+    }
+    expect(statuses.slice(0, 20).every((status) => status !== 429)).toBe(true);
+    expect(statuses[20]).toBe(429);
+  });
+
   it("rejects cross-site requests", async () => {
     context.customerId = CUSTOMER_A;
     const response = await createBookingRoute(postRequest(body, { origin: "https://evil.example" }));

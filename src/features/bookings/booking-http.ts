@@ -16,6 +16,31 @@ export function hasAllowedOrigin(request: Request) {
   return origin === new URL(request.url).origin || origin === siteConfig.siteUrl;
 }
 
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 20;
+const attemptsByClient = new Map<string, { count: number; resetAt: number }>();
+
+/**
+ * Best-effort per-IP limit for booking attempts on this server instance. The durable
+ * per-customer limits live in the database (enforce_customer_booking_limits).
+ */
+export function takeBookingRateLimitToken(request: Request, now = Date.now()) {
+  const clientId = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    ?? request.headers.get("x-real-ip")
+    ?? "unknown";
+  if (attemptsByClient.size > 10_000) {
+    for (const [key, entry] of attemptsByClient) if (entry.resetAt <= now) attemptsByClient.delete(key);
+  }
+  const current = attemptsByClient.get(clientId);
+  if (!current || current.resetAt <= now) {
+    attemptsByClient.set(clientId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (current.count >= RATE_LIMIT_MAX_REQUESTS) return false;
+  current.count += 1;
+  return true;
+}
+
 export function bookingErrorResponse(error: unknown) {
   const bookingError = error instanceof BookingError ? error : new BookingError("UNAVAILABLE");
   return jsonResponse({ error: { code: bookingError.code, message: bookingError.message } }, bookingError.status);

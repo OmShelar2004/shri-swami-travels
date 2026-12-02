@@ -6,6 +6,7 @@ import {
   hasAllowedOrigin,
   jsonResponse,
   serializeBooking,
+  takeBookingRateLimitToken,
 } from "@/features/bookings/booking-http";
 import { createBooking, listCustomerBookings } from "@/features/bookings/booking-service";
 
@@ -17,6 +18,9 @@ export async function POST(request: Request) {
   }
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BOOKING_REQUEST_BYTES) {
     return bookingErrorResponse(new BookingError("INVALID_REQUEST"));
+  }
+  if (!takeBookingRateLimitToken(request)) {
+    return bookingErrorResponse(new BookingError("BOOKING_RATE_LIMITED"));
   }
 
   try {

@@ -13,6 +13,11 @@ const bookingErrors = {
   QUOTE_STALE: { status: 409, message: "The price or departure details have just changed. Please review and try again." },
   IDEMPOTENCY_CONFLICT: { status: 409, message: "This booking request was already used. Please start a new booking." },
   SEAT_HOLD_EXPIRED: { status: 409, message: "Your seat hold has expired. Please start a new booking." },
+  TOO_MANY_PENDING_BOOKINGS: {
+    status: 429,
+    message: "You already have 3 unpaid bookings. Please pay for or wait for one to expire before booking again.",
+  },
+  BOOKING_RATE_LIMITED: { status: 429, message: "Too many booking attempts. Please wait a few minutes and try again." },
   BOOKING_NOT_FOUND: { status: 404, message: "Booking not found." },
   UNAVAILABLE: { status: 503, message: "Bookings are temporarily unavailable. Please call or message us on WhatsApp." },
 } as const;

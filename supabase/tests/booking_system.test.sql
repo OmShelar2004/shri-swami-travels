@@ -8,7 +8,7 @@ set local timezone = 'Asia/Kolkata';
 
 -- Fixtures --------------------------------------------------------------------
 insert into auth.users (id) values
-  ('00000000-0000-4000-8000-0000000000c1'), ('00000000-0000-4000-8000-0000000000c2');
+  ('00000000-0000-4000-8000-0000000000c1'), ('00000000-0000-4000-8000-0000000000c2'), ('00000000-0000-4000-8000-0000000000c3');
 
 insert into public.tour_packages (id, slug, title, destination, summary, is_published) values
   ('00000000-0000-4000-8000-0000000000a1', 'test-published', 'Test Published', 'Test', 'Published test package', true),
@@ -21,8 +21,11 @@ insert into public.package_departures (id, package_id, departure_at, total_seats
   ('00000000-0000-4000-8000-0000000000d4', '00000000-0000-4000-8000-0000000000a1', now() + interval '30 days', 10, 0, true, 'CANCELLED'),
   ('00000000-0000-4000-8000-0000000000d5', '00000000-0000-4000-8000-0000000000a2', now() + interval '30 days', 10, 0, true, 'OPEN'),
   ('00000000-0000-4000-8000-0000000000d6', '00000000-0000-4000-8000-0000000000a1', now() + interval '30 days', 2, 0, true, 'OPEN');
-insert into public.departure_inventory (departure_id, total_seats)
-  select id, total_seats from public.package_departures where id::text like '00000000-0000-4000-8000-0000000000d%';
+-- departure_inventory rows are created by the package_departures trigger.
+do $$ begin
+  assert (select count(*) from public.departure_inventory where departure_id::text like '00000000-0000-4000-8000-0000000000d%') = 6, 'inventory rows auto-created';
+  assert (select total_seats from public.departure_inventory where departure_id = '00000000-0000-4000-8000-0000000000d6') = 2, 'inventory seat total copied';
+end $$;
 
 -- 333333 paise per adult exercises rounding: 30% = 99999.9 -> advance 100000, balance 233333.
 insert into public.package_pricing_rules (id, package_id, adult_price_paise, child_price_paise) values
@@ -154,7 +157,20 @@ begin
   assert exists (select 1 from public.booking_status_history where booking_id = r.id and next_status = 'EXPIRED'), 'expiry recorded in history';
 end $$;
 
--- 10. Customer access is limited by RLS, and browser roles cannot book ---------
+-- 10. Seat totals stay in sync and cannot drop below seats already held ----------
+update public.package_departures set total_seats = 12 where id = '00000000-0000-4000-8000-0000000000d1';
+do $$ begin
+  assert (select total_seats from public.departure_inventory where departure_id = '00000000-0000-4000-8000-0000000000d1') = 12, 'seat total synced';
+end $$;
+select pg_temp.expect_error($s$ update public.package_departures set total_seats = 1 where id = '00000000-0000-4000-8000-0000000000d1' $s$, 'departure_inventory_check');
+
+-- 11. One customer cannot hold seats with more than 3 unpaid bookings -----------
+select pg_temp.book('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000d1', gen_random_uuid(), repeat('3', 64),
+  pg_temp.travellers(1), pg_temp.quote('00000000-0000-4000-8000-0000000000d1', 'FULL', 500000, 500000, 0)) from generate_series(1, 3);
+select pg_temp.expect_error($s$ select * from pg_temp.book('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000d1',
+  gen_random_uuid(), repeat('3', 64), pg_temp.travellers(1), pg_temp.quote('00000000-0000-4000-8000-0000000000d1', 'FULL', 500000, 500000, 0)) $s$, 'SST_TOO_MANY_PENDING_BOOKINGS');
+
+-- 12. Customer access is limited by RLS, and browser roles cannot book ---------
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000c2', true);
 do $$ begin

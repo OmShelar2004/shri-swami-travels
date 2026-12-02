@@ -83,6 +83,16 @@ Milestone 3 performs only creation (→ `PENDING_PAYMENT`) and hold expiry
 - `bookings.payment_plan` now uses `booking_payment_plan` (`FULL`/`ADVANCE`) instead of
   `payment_kind` (`INITIAL`/`BALANCE`), which describes a single instalment, not a plan.
 
+### Safeguards (`20261202030000_booking_safeguards.sql`)
+
+- Creating a departure creates its `departure_inventory` row automatically, and changes to
+  `total_seats` are copied across. The seat total cannot drop below seats already held or confirmed.
+- A customer can have at most **3** unpaid (`PENDING_PAYMENT`) bookings and create at most
+  **10** bookings per hour (`429`). These limits are enforced in the database, so they apply
+  on every server instance. They are technical defaults and can be changed in that migration.
+- `POST /api/bookings` also allows 20 attempts per IP address per 10 minutes on each server
+  instance, as a best-effort first line of defence.
+
 ## Next milestone
 
 Razorpay test-mode orders for the `initial_amount_due_paise`, signature/webhook

@@ -133,6 +133,8 @@ or enquiry experience.
   and payment status, and customer-only access through RLS plus explicit ownership checks.
 - Fixes to the Milestone 2 SQL (missing-inventory guard, late-payment check,
   timezone-safe hold expiry). See `docs/booking-architecture.md`.
+- Booking limits: at most 3 unpaid bookings and 10 new bookings per hour per
+  customer (database-enforced), plus a per-IP limit on the booking endpoint.
 - Unit/route tests (Vitest) and a SQL integration test suite that passed on a
   disposable PostgreSQL 16 database. Not yet run on a real Supabase project.
 
@@ -144,8 +146,9 @@ or enquiry experience.
   Supabase Auth session, so it cannot be used from the website until login exists.
 - The booking/inventory SQL passes its integration tests on plain PostgreSQL 16 with
   a stand-in for Supabase Auth. It still needs to run on a Supabase test project.
-- New departures need a matching `departure_inventory` row and an active
-  `package_pricing_rules` row before they can be booked. There is no admin tool for this yet.
+- New departures get their seat-inventory row automatically, but each package still
+  needs an active `package_pricing_rules` row (entered in Supabase) before it can be
+  booked. There is no admin screen for this yet.
 - Table `created_at`/`updated_at` defaults use `timezone('utc', now())`, so the
   database timezone must stay UTC (the Supabase default).
 - Existing package descriptions, promotional prices, dates, legal pages, and

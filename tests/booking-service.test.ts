@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { BookingError } from "@/features/bookings/booking-errors";
+import { BookingError, bookingErrorFromDatabaseMessage } from "@/features/bookings/booking-errors";
 import { createBooking, getCustomerBooking, listCustomerBookings } from "@/features/bookings/booking-service";
 import { canTransitionBooking } from "@/features/bookings/booking-status";
 import { InMemoryBookingRepository } from "./support/in-memory-booking-repository";
@@ -174,6 +174,15 @@ describe("createBooking", () => {
 
     const newBooking = await book(CUSTOMER_A, request());
     expect(newBooking.booking.totalAmountPaise).toBe(1_999_998);
+  });
+});
+
+describe("database error mapping", () => {
+  it("maps database limit errors to friendly 429 responses", () => {
+    expect(bookingErrorFromDatabaseMessage("SST_TOO_MANY_PENDING_BOOKINGS")).toMatchObject({ code: "TOO_MANY_PENDING_BOOKINGS", status: 429 });
+    expect(bookingErrorFromDatabaseMessage("SST_BOOKING_RATE_LIMITED")).toMatchObject({ code: "BOOKING_RATE_LIMITED", status: 429 });
+    expect(bookingErrorFromDatabaseMessage("insufficient seats")).toMatchObject({ code: "INSUFFICIENT_SEATS" });
+    expect(bookingErrorFromDatabaseMessage("something unexpected")).toMatchObject({ code: "UNAVAILABLE", status: 503 });
   });
 });
 
