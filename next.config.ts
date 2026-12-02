@@ -15,9 +15,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents / partialPrefetching are intentionally off: they prerender a static
+  // shell whose scripts cannot carry the per-request CSP nonce set in src/proxy.ts, so the
+  // browser would block all JavaScript. See docs/architecture.md ("Content Security Policy").
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

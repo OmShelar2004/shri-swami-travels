@@ -7,6 +7,9 @@ export function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' 'nonce-${nonce}'`,
+    // style="" attributes (next/image, animations) cannot carry a nonce. Allowing them is
+    // low risk; scripts and <style> elements remain nonce-restricted.
+    "style-src-attr 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self' data:",
     "connect-src 'self' https://*.supabase.co",

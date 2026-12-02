@@ -25,3 +25,20 @@ Razorpay order creation, signature verification, webhook verification, and payme
 - Seat holds will have an expiry timestamp.
 - Payment callbacks and webhooks will be idempotent.
 - Confirmation happens only after verified payment evidence.
+
+## Content Security Policy
+
+`src/proxy.ts` sends a strict, nonce-based CSP: each request gets a fresh nonce, and only
+scripts carrying it may run. Next.js adds the nonce to its own scripts **only when a page is
+rendered for that request**. For that reason:
+
+- `src/app/layout.tsx` calls `await headers()`, so every page renders per request.
+- `cacheComponents` / `partialPrefetching` are off in `next.config.ts`. They prerender a
+  static shell without the nonce, which made the browser block all of the site's JavaScript
+  (enquiry form, language switch, hero animation) in production builds before this fix.
+- `style-src-attr 'unsafe-inline'` allows `style=""` attributes, which cannot carry a nonce.
+
+The trade-off is that pages are no longer served as static files. If that matters later,
+the documented alternative is Next.js's hash-based (SRI) CSP.
+
+`npm run dev` does not show this problem, so check CSP changes with `npm run build && npm start`.

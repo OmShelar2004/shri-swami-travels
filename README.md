@@ -146,6 +146,13 @@ or enquiry experience.
 - Hidden behind `NEXT_PUBLIC_ONLINE_BOOKING_ENABLED` (off by default) until online
   payment exists. The enquiry form is unchanged. Setup steps: `docs/customer-accounts.md`.
 
+### Fixed: JavaScript blocked in production builds
+
+The strict security policy (CSP) blocked all of the site's JavaScript in production builds,
+including the enquiry form, language switch and hero animation, because pages were pre-built
+without the per-request nonce. Pages now render per request. See "Content Security Policy"
+in `docs/architecture.md`.
+
 ### Important current limits
 
 - No Supabase project has been configured or migrated from this repository.
