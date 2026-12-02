@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { expireStaleBookings } from "./expire-stale-bookings";
 import { isAdvancePaymentAvailable, getBalanceDueAt } from "./pricing";
 
 export type PublicDeparture = {
@@ -72,6 +73,9 @@ export async function listOpenDepartures(admin: SupabaseClient, packageSlug: str
     .maybeSingle();
   if (error) throw error;
   if (!tourPackage) return [];
+
+  // Free seats from lapsed holds first, so "seats left" is not understated.
+  await expireStaleBookings(admin);
 
   const nowIso = now.toISOString();
   const { data: departures, error: departuresError } = await admin

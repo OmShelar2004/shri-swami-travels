@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BookingError, bookingErrorFromDatabaseMessage } from "./booking-errors";
 import type { BookingRepository, CustomerBooking, DepartureForBooking } from "./booking-service";
+import { expireStaleBookings } from "./expire-stale-bookings";
 import type { BookingPaymentStatus, BookingStatus } from "./booking-status";
 import type { PaymentPlan } from "./pricing";
 
@@ -164,6 +165,8 @@ export function createSupabaseBookingRepository(clients: {
     },
 
     async listCustomerBookings(customerId) {
+      // Lapsed unpaid bookings should show as EXPIRED, not "Awaiting payment".
+      await expireStaleBookings(admin);
       const { data, error } = await customer
         .from("bookings")
         .select(CUSTOMER_BOOKING_COLUMNS)
@@ -175,6 +178,7 @@ export function createSupabaseBookingRepository(clients: {
     },
 
     async findCustomerBooking(customerId, reference) {
+      await expireStaleBookings(admin);
       const { data, error } = await customer
         .from("bookings")
         .select(CUSTOMER_BOOKING_COLUMNS)
