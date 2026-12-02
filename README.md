@@ -61,7 +61,8 @@ Current Implementation
 - GitHub Actions checks for production dependency audits, tests, linting,
   production builds, and secret scanning. Dependabot checks dependencies weekly.
 - A forward-only Supabase booking foundation and inventory-engine migrations are
-  committed but intentionally not applied to a live database.
+  committed. They are applied to the Supabase test project only, not to a live
+  production database.
 - A core booking backend (Milestone 3): `POST /api/bookings`, `GET /api/bookings`
   and `GET /api/bookings/{reference}` for signed-in customers, server-side INR
   pricing (full or 30% advance), 10-minute seat holds and booking status history.
@@ -136,7 +137,8 @@ or enquiry experience.
 - Booking limits: at most 3 unpaid bookings and 10 new bookings per hour per
   customer (database-enforced), plus a per-IP limit on the booking endpoint.
 - Unit/route tests (Vitest) and a SQL integration test suite that passed on a
-  disposable PostgreSQL 16 database. Not yet run on a real Supabase project.
+  disposable PostgreSQL 16 database and, on 2026-12-03, on the Supabase test
+  project `shri-swami-travels-test` (see `docs/testing.md`).
 
 ### Completed customer sign-in and booking pages
 
@@ -155,13 +157,15 @@ in `docs/architecture.md`.
 
 ### Important current limits
 
-- No Supabase project has been configured or migrated from this repository.
+- Only a Supabase **test** project (`shri-swami-travels-test`) has been migrated. No
+  production Supabase project exists yet, and the website is not yet connected to one.
 - There is no staff admin UI, Razorpay integration, webhook, or payment collection
   yet, so online booking stays switched off in production.
 - Email sign-in needs Supabase redirect URLs and, before launch, custom SMTP
   (see `docs/customer-accounts.md`). The new pages are English-only.
-- The booking/inventory SQL passes its integration tests on plain PostgreSQL 16 with
-  a stand-in for Supabase Auth. It still needs to run on a Supabase test project.
+- The booking/inventory SQL passes its integration tests on plain PostgreSQL 16 and on
+  the Supabase test project. The website pages and email sign-in have not yet been tried
+  end to end against that project.
 - New departures get their seat-inventory row automatically, but each package still
   needs an active `package_pricing_rules` row (entered in Supabase) before it can be
   booked. There is no admin screen for this yet.
@@ -453,12 +457,11 @@ Project Roadmap
 1. **Completed:** public website, destination/fleet/package browsing, enquiry
    UI, cinematic hero, multilingual structure, SEO foundation, security
    headers, quality automation, and secret scanning.
-2. **Completed in code, not applied:** Supabase initial/booking foundation and
-   inventory-engine migrations. Apply and test them in a dedicated Supabase
-   test project before production use.
+2. **Completed and tested on the Supabase test project:** Supabase initial/booking
+   foundation and inventory-engine migrations. Not yet applied to production.
 3. **Completed in code (Milestone 3):** core booking backend: booking creation,
    server-side pricing, snapshots, statuses, idempotency, customer access, booking
-   limits, email sign-in, booking and My-bookings pages (behind a switch), and tests. SQL integration tests pass locally; run them on a Supabase test project next.
+   limits, email sign-in, booking and My-bookings pages (behind a switch), and tests. SQL integration tests pass locally and on the Supabase test project.
 4. **Next booking milestone (Milestone 4):** Razorpay test-mode orders for the
    initial amount, signature and webhook verification, and the payment-driven
    status changes (`BALANCE_PENDING` / `CONFIRMED`, `payment_status`).
