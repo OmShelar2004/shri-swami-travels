@@ -37,6 +37,11 @@ rendered for that request**. For that reason:
   static shell without the nonce, which made the browser block all of the site's JavaScript
   (enquiry form, language switch, hero animation) in production builds before this fix.
 - `style-src-attr 'unsafe-inline'` allows `style=""` attributes, which cannot carry a nonce.
+- **Expected in development only:** with `npm run dev`, the browser console shows many
+  "Applying inline style violates ... style-src" errors. They come from the Next.js dev tools
+  overlay, which adds `<style>` blocks (its own "Geist" font) without the nonce. They do not
+  affect the site's look or behaviour, and a production build (`npm run build && npm start`)
+  shows none. Do not loosen `style-src` to hide them.
 
 The trade-off is that pages are no longer served as static files. If that matters later,
 the documented alternative is Next.js's hash-based (SRI) CSP.
