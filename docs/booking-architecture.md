@@ -22,4 +22,4 @@ This document records the approved production-booking design before API and UI w
 
 ## Next milestone
 
-Implement transaction-safe PostgreSQL functions for hold creation, hold expiry, confirmation after a verified payment, and late-payment reconciliation. No Razorpay API integration will be added until those functions are reviewed and tested.
+The inventory functions now exist in migration `20261130020000_inventory_engine.sql`. The next milestone is a Supabase-backed integration-test harness for concurrent holds and expiry behavior. No Razorpay API integration will be added until those tests pass.
