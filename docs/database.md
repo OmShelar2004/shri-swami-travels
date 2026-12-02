@@ -1,6 +1,6 @@
 # Database schema and security
 
-The initial schema lives in `supabase/migrations/20261031210000_initial_booking_platform.sql`. It is version-controlled but has not been applied to a Supabase project.
+The initial schema lives in `supabase/migrations/20261031210000_initial_booking_platform.sql`. It is version-controlled. All migrations have been applied to the Supabase test project (see `docs/testing.md`) but not yet to a production project.
 
 ## Core relationships
 

@@ -37,5 +37,11 @@ for f in supabase/migrations/*.sql; do psql "$TEST_DATABASE_URL" -v ON_ERROR_STO
 psql "$TEST_DATABASE_URL" -f supabase/tests/booking_system.test.sql
 ```
 
-Against a Supabase **test** project (never production), skip the stub. The migrations have
-not yet been run on a real Supabase project.
+Against a Supabase **test** project (never production), skip the stub.
+
+On 2026-12-03 all six migrations were applied to the Supabase test project
+`shri-swami-travels-test` and `booking_system.test.sql` passed ("all assertions passed").
+Both were run in the dashboard **SQL Editor**, which needs no database password. The editor
+does not understand psql commands, so remove the `\set ON_ERROR_STOP 1` line and change the
+final `\echo` into `select '...';` before pasting the test file. The migrations have not
+been applied to a production project yet.
