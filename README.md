@@ -60,9 +60,71 @@ Current Implementation
   browser permission restrictions.
 - GitHub Actions checks for production dependency audits, tests, linting,
   production builds, and secret scanning. Dependabot checks dependencies weekly.
+- A forward-only Supabase booking foundation and inventory-engine migrations are
+  committed but intentionally not applied to a live database.
 
 Before launch, configure Supabase and production secrets, publish approved
 legal/business information, connect the real domain, and complete final QA.
+
+## Delivery History and Current Context
+
+This project began as a static, mobile-friendly travel website for Shri Swami
+Travels. It has since been extended without replacing the original public pages
+or enquiry experience.
+
+### Completed website work
+
+- Created/maintained public pages for home, destinations, packages, individual
+  package details, vehicle fleet, booking enquiry, contact, about, FAQ, and
+  legal-policy placeholders.
+- Added supplied destination and tour artwork to the repository for future
+  approved catalogue use.
+- Rebuilt the homepage hero as a cinematic travel experience with GSAP entrance
+  animation, optimized poster imagery, optional desktop parallax, CTA links,
+  and reduced-motion support.
+- Added English, Hindi, and Marathi language support already present in the
+  application structure.
+
+### Completed platform foundations
+
+- Upgraded Next.js to `16.4.6` and added GSAP.
+- Added a server-side enquiry endpoint. It validates user input, uses a
+  honeypot, checks origin/content type/request size, applies a best-effort
+  in-memory rate limit, and persists enquiries through the server-only
+  Supabase service-role client.
+- Added SEO metadata, canonical URLs, social preview metadata, `robots.txt`,
+  and a package-aware `sitemap.xml`.
+- Added security headers, a nonce-based Content Security Policy, production
+  HSTS, clickjacking protection, restrictive browser permissions, and
+  cross-origin protections.
+- Added GitHub Actions for dependency auditing, tests, lint, production build,
+  and secret scanning; Dependabot checks dependencies weekly.
+
+### Completed booking-backend foundations
+
+- Documented the approved booking architecture in
+  `docs/booking-architecture.md`.
+- Added a forward-only booking-foundation migration with normalized itinerary,
+  pricing, inventory, booking-hold/history, payment transaction/webhook,
+  cancellation, quotation, follow-up, and admin-role structures.
+- All money fields introduced by the booking foundation use `BIGINT` paise and
+  INR only.
+- Added immutable booking snapshot columns so package/departure/pricing/payment
+  rule changes cannot alter existing booking obligations.
+- Added trusted database functions for atomic seat holds, idempotent hold
+  release/expiry, seat confirmation, and late-payment reallocation. These
+  functions are revoked from public/browser roles and granted only to
+  Supabase's `service_role`.
+
+### Important current limits
+
+- No Supabase project has been configured or migrated from this repository.
+- There is no customer login, staff admin UI, Razorpay integration, webhook,
+  live booking endpoint, or payment collection UI yet.
+- The inventory SQL has passed repository quality checks but needs execution
+  against a Supabase test database before it can be called production-ready.
+- Existing package descriptions, promotional prices, dates, legal pages, and
+  contact details still require stakeholder approval before public launch.
 Business and Services
 Tour packages and destinations
 The following destinations and package categories have been supplied by
@@ -344,15 +406,23 @@ Before production launch, obtain written confirmation of:
 Do not publish sample prices, placeholder reviews, invented hotel
 details or unverified availability.
 Project Roadmap
-1. **Completed:** responsive public website, destination pages, fleet, enquiry
-   UI, SEO foundation, and automated quality checks.
-2. **Completed in code:** Supabase schema and server-side enquiry persistence.
-   Apply the migration to the production project before accepting live leads.
-3. **Next:** complete accessibility, mobile, and performance QA.
-4. **Next:** configure production hosting, domain, backups, monitoring,
-   bot protection, and Google Search Console.
-5. **Future phase:** authenticated admin access, package/departure management,
-   seat reservations, Razorpay payments, customer accounts, and reporting.
+1. **Completed:** public website, destination/fleet/package browsing, enquiry
+   UI, cinematic hero, multilingual structure, SEO foundation, security
+   headers, quality automation, and secret scanning.
+2. **Completed in code, not applied:** Supabase initial/booking foundation and
+   inventory-engine migrations. Apply and test them in a dedicated Supabase
+   test project before production use.
+3. **Next booking milestone:** database integration tests for concurrent
+   inventory, expired/duplicate holds, late payments, RLS, and authorization.
+4. **Next booking milestone:** trusted server-side booking calculation and
+   booking-creation endpoints using stored pricing rules and snapshots.
+5. **Future booking milestones:** Razorpay test-mode orders, signature and
+   webhook verification, balance payments, cancellation review, refunds, and
+   an authenticated admin management experience.
+6. **Launch readiness:** stakeholder-approved content/policies, Supabase
+   production configuration, durable bot protection/rate limiting, domain,
+   hosting, backups, monitoring, Google Search Console, accessibility/mobile
+   QA, and performance testing.
 Contact
 Shri Swami Travels
 Phone: 9323923183 | 9324923183 | 9076024545
