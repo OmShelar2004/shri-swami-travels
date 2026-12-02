@@ -16,7 +16,10 @@ Vitest provides unit and component-test support. Playwright end-to-end tests wil
 - `tests/booking-schema.test.ts`: request validation; browser-supplied prices and ids are ignored.
 - `tests/booking-service.test.ts`: booking flow, departure checks, seats, idempotency, expired holds,
   price snapshots, ownership. Uses `tests/support/in-memory-booking-repository.ts`, which mirrors the database contract.
-- `tests/booking-routes.test.ts`: HTTP status codes, 401 without a session, 404 for another customer's booking.
+- `tests/booking-routes.test.ts`: HTTP status codes, 401 without a session, 404 for another customer's booking,
+  rate limiting, and the online-booking switch.
+- `tests/auth.test.ts`: email sign-in link, safe redirects after sign-in, callback and session status.
+- `tests/booking-display.test.ts`: rupee/IST formatting and which departures the booking page may show.
 
 ## Database integration tests
 

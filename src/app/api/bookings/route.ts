@@ -9,9 +9,11 @@ import {
   takeBookingRateLimitToken,
 } from "@/features/bookings/booking-http";
 import { createBooking, listCustomerBookings } from "@/features/bookings/booking-service";
+import { isOnlineBookingEnabled } from "@/features/bookings/online-booking";
 
 /** Create a booking for the signed-in customer and hold seats for 10 minutes. */
 export async function POST(request: Request) {
+  if (!isOnlineBookingEnabled()) return bookingErrorResponse(new BookingError("ONLINE_BOOKING_DISABLED"));
   if (!hasAllowedOrigin(request)) return jsonResponse({ error: { code: "FORBIDDEN", message: "This request was rejected." } }, 403);
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
     return bookingErrorResponse(new BookingError("INVALID_REQUEST"));

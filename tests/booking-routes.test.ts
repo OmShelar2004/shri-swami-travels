@@ -34,6 +34,7 @@ const body = {
 };
 
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_ONLINE_BOOKING_ENABLED", "true");
   const repository = new InMemoryBookingRepository(() => new Date());
   repository.departures.set(DEPARTURE, {
     departureId: DEPARTURE,
@@ -53,6 +54,14 @@ beforeEach(() => {
 });
 
 describe("/api/bookings", () => {
+  it("refuses to hold seats while online booking is switched off", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ONLINE_BOOKING_ENABLED", "false");
+    context.customerId = CUSTOMER_A;
+    const response = await createBookingRoute(postRequest(body));
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("ONLINE_BOOKING_DISABLED");
+  });
+
   it("returns 401 when no customer is signed in", async () => {
     const response = await createBookingRoute(postRequest(body));
     expect(response.status).toBe(401);

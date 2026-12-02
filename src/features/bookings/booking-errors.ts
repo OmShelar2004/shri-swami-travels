@@ -19,6 +19,10 @@ const bookingErrors = {
   },
   BOOKING_RATE_LIMITED: { status: 429, message: "Too many booking attempts. Please wait a few minutes and try again." },
   BOOKING_NOT_FOUND: { status: 404, message: "Booking not found." },
+  ONLINE_BOOKING_DISABLED: {
+    status: 503,
+    message: "Online booking is not open yet. Please send an enquiry or call us to book.",
+  },
   UNAVAILABLE: { status: 503, message: "Bookings are temporarily unavailable. Please call or message us on WhatsApp." },
 } as const;
 

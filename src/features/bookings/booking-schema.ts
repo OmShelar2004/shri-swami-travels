@@ -21,7 +21,7 @@ export const bookingRequestSchema = z
     departureId: z.uuid(),
     paymentPlan: z.enum(["FULL", "ADVANCE"]),
     fullName: personName,
-    email: z.email().trim().max(320),
+    email: z.string().trim().max(320).pipe(z.email()),
     mobileNumber: z.string().trim().regex(/^[0-9+ -]{7,24}$/),
     adults: z.number().int().min(1).max(MAX_ADULTS_PER_BOOKING),
     children: z.number().int().min(0).max(MAX_CHILDREN_PER_BOOKING).default(0),
