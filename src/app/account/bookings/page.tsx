@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHero } from "@/components/page-hero";
 import { SiteLayout } from "@/components/site-layout";
 import { formatInr, formatIstDate, formatIstDateTime } from "@/features/bookings/format";
+import { Skeleton } from "@/components/motion/skeleton";
 
 type ApiBooking = {
   reference: string;
@@ -68,7 +69,7 @@ export default function MyBookingsPage() {
       <PageHero eyebrow="Your account" title="My bookings" copy="Your booking references, amounts and payment due dates." />
       <main className="bg-slate-50 py-12">
         <div className="mx-auto max-w-4xl space-y-5 px-5">
-          {state === "loading" && <p className="text-sm text-slate-600">Loading your bookings…</p>}
+          {state === "loading" && <Skeleton rows={3} variant="cards" label="Loading your bookings…" />}
           {state === "error" && <p role="alert" className="text-sm text-red-600">Bookings could not be loaded. Please try again shortly.</p>}
           {state === "signed-out" && (
             <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-700 shadow-sm sm:p-8">

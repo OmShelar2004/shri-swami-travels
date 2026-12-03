@@ -6,6 +6,7 @@ import { packages } from "@/config/content";
 import type { PublicDeparture } from "@/features/bookings/departure-availability";
 import { formatInr, formatIstDate, formatIstDateTime } from "@/features/bookings/format";
 import { calculateAdvancePaise } from "@/features/bookings/pricing";
+import { Skeleton } from "@/components/motion/skeleton";
 
 const inputClass =
   "mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-950 focus:ring-1 focus:ring-blue-950";
@@ -158,7 +159,7 @@ export function OnlineBookingForm() {
       {packageSlug && (
         <fieldset>
           <legend className={labelClass}>Departure date</legend>
-          {departures === null && <p className="mt-2 text-sm text-slate-600">Loading departures…</p>}
+          {departures === null && <Skeleton rows={3} label="Loading departures…" />}
           {departures?.length === 0 && (
             <p className="mt-2 text-sm text-slate-600">No departures are open for online booking. <Link href="/booking" className="font-semibold text-blue-950 underline">Send an enquiry</Link> instead.</p>
           )}

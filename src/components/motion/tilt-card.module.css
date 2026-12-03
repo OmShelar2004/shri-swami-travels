@@ -1,0 +1,6 @@
+.stage { perspective: 1100px; }
+.surface { position: relative; height: 100%; border-radius: .75rem; transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transform-style: preserve-3d; transition: transform 650ms cubic-bezier(.22,.61,.36,1); }
+.surface[data-tilting] { transition-duration: 140ms; }
+.shine { position: absolute; z-index: 2; inset: 0; border-radius: inherit; background: radial-gradient(circle at var(--shine-x, 50%) var(--shine-y, 50%), rgba(255, 255, 255, .3), rgba(255, 255, 255, .06) 32%, transparent 58%); opacity: 0; pointer-events: none; transition: opacity 400ms ease; }
+.surface[data-tilting] .shine { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .surface { transform: none !important; } .shine { display: none; } }

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, ViewTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { packages } from "@/config/content";
+import { toursPagePackages } from "@/config/content";
+import { TiltCard } from "@/components/motion/tilt-card";
 import { PageHero } from "@/components/page-hero";
 import { SiteLayout } from "@/components/site-layout";
 import { useLanguage } from "@/context/language-context";
@@ -18,13 +19,6 @@ const filters = [
   "International",
 ] as const;
 
-// Not listed on the Tours page, but their tour pages stay (the Destinations page links to them).
-const hiddenFromToursPage = new Set(["mumbai-darshan", "goa", "kerala", "tirupati-balaji-darshan", "ashtavinayak-darshan"]);
-const listedPackages = packages.filter((pkg) => !hiddenFromToursPage.has(pkg.slug));
-
-// Tours with a promotional poster are shown first, in their listed order.
-const orderedPackages = [...listedPackages.filter((pkg) => pkg.poster), ...listedPackages.filter((pkg) => !pkg.poster)];
-
 type FilterType = (typeof filters)[number];
 
 export default function PackagesPage() {
@@ -33,8 +27,8 @@ export default function PackagesPage() {
 
   const filteredPackages =
     activeFilter === "All"
-      ? orderedPackages
-      : orderedPackages.filter((pkg) => pkg.category === activeFilter);
+      ? toursPagePackages
+      : toursPagePackages.filter((pkg) => pkg.category === activeFilter);
 
   return (
     <SiteLayout>
@@ -85,19 +79,24 @@ export default function PackagesPage() {
           {/* Package Cards Grid */}
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredPackages.map((tour) => (
+              <TiltCard key={tour.slug}>
               <article
-                key={tour.slug}
-                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
+                className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
               >
                 {/* Poster (wide, shown whole) or photo. Badges sit below so they never cover the poster text. */}
                 <Link href={`/packages/${tour.slug}`} className="block relative aspect-video overflow-hidden bg-blue-950">
-                  <Image
-                    src={tour.poster ?? tour.image}
-                    alt={tour.poster ? `${tour.name} tour poster` : tour.imageAlt}
-                    fill
-                    className="object-cover transition duration-500 group-hover:scale-105"
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  />
+                  {/* Same name as the poster on the tour page, so it grows into place on click. */}
+                  <ViewTransition name={`tour-poster-${tour.slug}`} share="morph" default="none">
+                    <div className="absolute inset-0">
+                      <Image
+                        src={tour.poster ?? tour.image}
+                        alt={tour.poster ? `${tour.name} tour poster` : tour.imageAlt}
+                        fill
+                        className="object-cover transition duration-500 group-hover:scale-105"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      />
+                    </div>
+                  </ViewTransition>
                 </Link>
 
                 {/* Details */}
@@ -146,6 +145,7 @@ export default function PackagesPage() {
                   </div>
                 </div>
               </article>
+              </TiltCard>
             ))}
           </div>
         </div>

@@ -1,0 +1,45 @@
+.route { position: relative; display: grid; gap: .75rem; margin: 0; padding: 0 0 0 1.75rem; list-style: none; }
+.track { position: absolute; top: 1.3rem; bottom: 1.3rem; left: .45rem; width: 2px; }
+.line { position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, #f59e0b 0 6px, transparent 6px 12px); transform-origin: top; }
+.bus { position: absolute; left: 50%; top: 0; display: grid; width: 1.6rem; height: 1.6rem; place-items: center; border: 2px solid #fff; border-radius: 999px; background: #08214a; color: #fbbf24; box-shadow: 0 6px 14px -4px rgba(8, 33, 74, .55); translate: -50% -50%; }
+.stop { position: relative; display: flex; }
+.dot { position: absolute; top: 1.3rem; left: -1.75rem; width: .9rem; height: .9rem; border: 3px solid #fbbf24; border-radius: 999px; background: #fff; translate: 0 -50%; }
+
+.route[data-state='waiting'] .line { transform: scaleY(0); }
+.route[data-state='waiting'] .bus { opacity: 0; }
+.route[data-state='waiting'] .stop { opacity: 0; transform: translateX(18px); }
+.route[data-state='waiting'] .dot { transform: scale(0); }
+
+.route[data-state='running'] .line { animation: draw linear both; }
+.route[data-state='running'] .bus { animation: drive linear both; }
+.route[data-state='running'] .stop { animation: arrive 520ms cubic-bezier(.22,.61,.36,1) both; }
+.route[data-state='running'] .dot { animation: pop 480ms cubic-bezier(.34,1.56,.64,1) both; }
+.route[data-state='running'] .stop:nth-child(2) { animation-delay: 0.15s; }
+.route[data-state='running'] .stop:nth-child(2) .dot { animation-delay: 0.15s; }
+.route[data-state='running'] .stop:nth-child(3) { animation-delay: 0.70s; }
+.route[data-state='running'] .stop:nth-child(3) .dot { animation-delay: 0.70s; }
+.route[data-state='running'] .stop:nth-child(4) { animation-delay: 1.25s; }
+.route[data-state='running'] .stop:nth-child(4) .dot { animation-delay: 1.25s; }
+.route[data-state='running'] .stop:nth-child(5) { animation-delay: 1.80s; }
+.route[data-state='running'] .stop:nth-child(5) .dot { animation-delay: 1.80s; }
+.route[data-state='running'] .stop:nth-child(6) { animation-delay: 2.35s; }
+.route[data-state='running'] .stop:nth-child(6) .dot { animation-delay: 2.35s; }
+.route[data-state='running'] .stop:nth-child(7) { animation-delay: 2.90s; }
+.route[data-state='running'] .stop:nth-child(7) .dot { animation-delay: 2.90s; }
+.route[data-state='running'] .stop:nth-child(8) { animation-delay: 3.45s; }
+.route[data-state='running'] .stop:nth-child(8) .dot { animation-delay: 3.45s; }
+.route[data-state='running'] .stop:nth-child(9) { animation-delay: 4.00s; }
+.route[data-state='running'] .stop:nth-child(9) .dot { animation-delay: 4.00s; }
+.route[data-stops='1'][data-state='running'] .line, .route[data-stops='1'][data-state='running'] .bus { animation-duration: 0.85s; }
+.route[data-stops='2'][data-state='running'] .line, .route[data-stops='2'][data-state='running'] .bus { animation-duration: 0.85s; }
+.route[data-stops='3'][data-state='running'] .line, .route[data-stops='3'][data-state='running'] .bus { animation-duration: 1.40s; }
+.route[data-stops='4'][data-state='running'] .line, .route[data-stops='4'][data-state='running'] .bus { animation-duration: 1.95s; }
+.route[data-stops='5'][data-state='running'] .line, .route[data-stops='5'][data-state='running'] .bus { animation-duration: 2.50s; }
+.route[data-stops='6'][data-state='running'] .line, .route[data-stops='6'][data-state='running'] .bus { animation-duration: 3.05s; }
+.route[data-stops='7'][data-state='running'] .line, .route[data-stops='7'][data-state='running'] .bus { animation-duration: 3.60s; }
+.route[data-stops='8'][data-state='running'] .line, .route[data-stops='8'][data-state='running'] .bus { animation-duration: 4.15s; }
+
+@keyframes draw { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes drive { from { top: 0; opacity: 1; } to { top: 100%; opacity: 1; } }
+@keyframes arrive { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }

@@ -51,7 +51,7 @@ export default function FleetPage() {
           </div>
 
           {/* Vehicles Grid - All 7 Vehicles with One Distinct Action */}
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div data-reveal-style="drive" className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {vehicleDetails.map((vehicle) => {
               return (
                 <article

@@ -1,0 +1,67 @@
+/* ---------- Immersive 3D road ---------- */
+.immersive { position: relative; height: 920svh; background: #06152d; color: #fff; }
+.immersiveLite { height: 760svh; }
+.stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; background: linear-gradient(#173a73, #d9c4a0 70%); }
+.canvas { position: absolute; inset: 0; z-index: -2; }
+.vignette { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(6, 21, 45, .38) 0%, transparent 18%), linear-gradient(0deg, rgba(6, 21, 45, .62) 0%, transparent 30%), radial-gradient(ellipse at center, transparent 55%, rgba(3, 12, 28, .38) 100%); }
+.loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 999px; background: rgba(6, 21, 45, .6); padding: .7rem 1.2rem; color: #fde68a; font-size: .78rem; font-weight: 700; letter-spacing: .08em; }
+
+.eyebrow { width: fit-content; margin: 0; border: 1px solid rgba(252, 211, 77, .45); border-radius: 999px; background: rgba(8, 33, 74, .5); padding: .45rem .8rem; color: #fde68a; font-size: .66rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; backdrop-filter: blur(10px); }
+.intro { position: absolute; top: clamp(6.5rem, 16vh, 9rem); left: clamp(1.25rem, 5vw, 5rem); max-width: 34rem; will-change: opacity, transform; }
+.introTitle { margin: 1rem 0 0; font-size: clamp(2.4rem, 5vw, 4.6rem); font-weight: 800; letter-spacing: -.055em; line-height: .95; text-shadow: 0 6px 30px rgba(3, 12, 28, .45); }
+.introHint { display: flex; align-items: center; gap: .7rem; margin: 1.4rem 0 0; color: rgba(255, 255, 255, .85); font-size: .7rem; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+.introHint i { position: relative; width: 1.4rem; height: 2.15rem; border: 1px solid rgba(255, 255, 255, .6); border-radius: 999px; }
+.introHint i::after { position: absolute; top: .42rem; left: 50%; width: .2rem; height: .42rem; border-radius: 999px; background: #fcd34d; content: ""; transform: translateX(-50%); animation: hint 1.8s ease-in-out infinite; }
+@keyframes hint { 0%, 100% { transform: translate(-50%, 0); opacity: 1; } 65% { transform: translate(-50%, .7rem); opacity: .2; } }
+
+.caption { position: absolute; left: clamp(1rem, 5vw, 5rem); bottom: clamp(1.25rem, 6vh, 3.5rem); max-width: min(30rem, calc(100% - 5rem)); }
+.captionCard { border: 1px solid rgba(252, 211, 77, .3); border-radius: .9rem; background: rgba(6, 21, 45, .72); padding: 1rem 1.2rem 1.1rem; box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .7); backdrop-filter: blur(14px); animation: captionIn .6s cubic-bezier(.22, .61, .36, 1) both; }
+.captionFinal { padding: 1.4rem 1.5rem 1.5rem; }
+@keyframes captionIn { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+.captionTitle { margin: .35rem 0 0; font-size: clamp(1.15rem, 2vw, 1.5rem); font-weight: 800; letter-spacing: -.02em; }
+.captionFinal .captionTitle { font-size: clamp(1.6rem, 3.2vw, 2.4rem); letter-spacing: -.04em; line-height: 1.05; }
+.captionText { margin: .55rem 0 0; color: #e2e8f0; font-size: .95rem; line-height: 1.55; }
+.captionActions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+
+.stopEyebrow { margin: 0; color: #fbbf24; font-size: .66rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+.stopLink, .primaryLink { display: inline-flex; align-items: center; gap: .45rem; border-radius: .3rem; padding: .6rem .9rem; font-size: .78rem; font-weight: 800; text-decoration: none; transition: transform .2s ease, background-color .2s ease, color .2s ease, border-color .2s ease; }
+.stopLink { border: 1px solid rgba(255, 255, 255, .45); color: #fff; }
+.stopLink:hover { border-color: #fde68a; color: #fde68a; transform: translateY(-2px); }
+.primaryLink { background: #fbbf24; color: #08214a; box-shadow: 0 14px 30px -14px rgba(251, 191, 36, .9); }
+.primaryLink:hover { background: #fde68a; transform: translateY(-2px); }
+.stopLink:focus-visible, .primaryLink:focus-visible, .stopButton:focus-visible { outline: 3px solid #fde68a; outline-offset: 3px; }
+
+.stops { position: absolute; right: clamp(.75rem, 2.5vw, 2rem); top: 50%; transform: translateY(-50%); }
+.stops ol { display: flex; flex-direction: column; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.stopButton { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; min-height: 1.9rem; border: 0; background: none; padding: 0; color: rgba(255, 255, 255, .75); cursor: pointer; }
+.stopButton::after { width: .65rem; height: .65rem; flex: none; border: 2px solid rgba(255, 255, 255, .75); border-radius: 999px; background: rgba(6, 21, 45, .5); content: ""; transition: transform .25s ease, background-color .25s ease, border-color .25s ease; }
+.stopPassed::after { border-color: #fbbf24; background: #fbbf24; }
+.stopButton[aria-current="step"]::after { transform: scale(1.45); box-shadow: 0 0 0 4px rgba(251, 191, 36, .25); }
+.stopLabel { border-radius: .3rem; background: rgba(6, 21, 45, .7); padding: .25rem .5rem; font-size: .66rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: 0; transform: translateX(6px); transition: opacity .2s ease, transform .2s ease; }
+.stopButton:hover .stopLabel, .stopButton:focus-visible .stopLabel, .stopButton[aria-current="step"] .stopLabel { opacity: 1; transform: none; }
+
+@media (max-width: 767px) {
+  .intro { top: 5.5rem; right: 1.25rem; }
+  .caption { left: .85rem; right: 2.9rem; bottom: 1rem; max-width: none; }
+  .captionCard { padding: .85rem 1rem .95rem; }
+  .stopLabel { display: none; }
+  .stops { right: .55rem; }
+}
+
+/* ---------- Plain list (reduced motion, no WebGL, low-powered devices) ---------- */
+.list { background: linear-gradient(180deg, #06152d, #08214a); padding: clamp(3.5rem, 8vw, 6rem) 0; color: #fff; }
+.listInner { width: min(100% - 2.5rem, 64rem); margin: 0 auto; }
+.listTitle { margin: 1rem 0 0; font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 800; letter-spacing: -.045em; }
+.listStops { position: relative; display: grid; gap: 1.1rem; margin: 2.4rem 0 0; padding: 0 0 0 3.2rem; list-style: none; }
+.listStops::before { position: absolute; top: .5rem; bottom: .5rem; left: 1.05rem; border-left: 3px dashed rgba(251, 191, 36, .55); content: ""; }
+.listStop { position: relative; }
+.listMarker { position: absolute; top: .9rem; left: -3.2rem; display: grid; width: 2.3rem; height: 2.3rem; place-items: center; border: 2px solid #fbbf24; border-radius: 999px; background: #06152d; color: #fde68a; font-size: .72rem; font-weight: 800; }
+.listCard { border: 1px solid rgba(252, 211, 77, .22); border-radius: .9rem; background: rgba(255, 255, 255, .04); padding: 1.1rem 1.25rem 1.2rem; }
+.stopTitle { margin: .35rem 0 0; font-size: 1.25rem; font-weight: 800; }
+.stopLines { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .6rem 0 .9rem; padding: 0; color: #cbd5e1; font-size: .9rem; list-style: none; }
+.stopItems { display: grid; gap: .35rem; margin: .6rem 0 .9rem; padding: 0; color: #cbd5e1; font-size: .9rem; line-height: 1.5; list-style: none; }
+.stopItems li::before, .stopLines li::before { margin-right: .45rem; color: #fbbf24; content: "•"; }
+
+@media (prefers-reduced-motion: reduce) {
+  .introHint i::after, .captionCard { animation: none; }
+}

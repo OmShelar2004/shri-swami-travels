@@ -1,0 +1,22 @@
+.trigger { position: absolute; inset: 0; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.expandHint { position: absolute; z-index: 3; right: .75rem; top: .75rem; border-radius: 999px; background: rgba(8, 33, 74, .78); padding: .35rem .7rem; color: #fff; font-size: .7rem; font-weight: 700; opacity: 0; transform: translateY(-.25rem); transition: opacity .25s ease, transform .25s ease; backdrop-filter: blur(8px); }
+.trigger:hover .expandHint, .trigger:focus-visible .expandHint { opacity: 1; transform: none; }
+@media (hover: none) { .expandHint { opacity: 1; transform: none; } }
+
+.dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: #fff; }
+.dialog[open] { animation: viewerIn 320ms cubic-bezier(.22,.61,.36,1) both; }
+.dialog::backdrop { background: rgba(3, 12, 30, .9); backdrop-filter: blur(6px); }
+.figure { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; margin: 0; padding: 4rem clamp(1rem, 6vw, 6rem) 2rem; pointer-events: none; }
+.stage { position: relative; width: min(100%, 110rem); flex: 1; overflow: hidden; padding: 0; border: 0; background: none; cursor: zoom-in; pointer-events: auto; transition: transform 450ms cubic-bezier(.22,.61,.36,1); }
+.zoomed { cursor: zoom-out; transform: scale(1.9); }
+.photo { object-fit: contain; animation: photoIn 380ms cubic-bezier(.22,.61,.36,1) both; }
+.caption { display: flex; gap: 1rem; align-items: baseline; font-size: .9rem; font-weight: 700; pointer-events: auto; }
+.count { color: rgba(255, 255, 255, .65); font-size: .75rem; font-weight: 600; }
+.nav, .close { position: absolute; display: grid; width: 2.9rem; height: 2.9rem; place-items: center; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; background: rgba(8, 33, 74, .55); color: #fff; font-size: 1.1rem; cursor: pointer; transition: background-color .2s, transform .2s; }
+.nav:hover, .close:hover { background: rgba(255, 255, 255, .18); transform: scale(1.06); }
+.previous { left: clamp(.5rem, 2vw, 1.5rem); top: 50%; translate: 0 -50%; }
+.next { right: clamp(.5rem, 2vw, 1.5rem); top: 50%; translate: 0 -50%; }
+.close { top: 1rem; right: 1rem; }
+@keyframes viewerIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes photoIn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dialog[open], .photo { animation: none; } .stage { transition: none; } }

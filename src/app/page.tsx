@@ -9,10 +9,13 @@ import Image from "next/image";
 import { useLanguage } from "@/context/language-context";
 
 import Link from "next/link";
-import { packages, services } from "@/config/content";
+import { packages, services, siteStats } from "@/config/content";
+import { CountUp } from "@/components/motion/count-up";
+import { TiltCard } from "@/components/motion/tilt-card";
 import { siteConfig } from "@/config/site";
 import { SiteLayout } from "@/components/site-layout";
 import { CinematicHero } from "@/components/cinematic-hero";
+import { GhatJourney } from "@/components/journey/ghat-journey";
 import {
   ShieldCheckIcon,
   BusIcon,
@@ -29,6 +32,7 @@ import {
 export default function Home() {
   const { t } = useLanguage();
   const selectedDestinations = packages.slice(1, 5); // Mahabaleshwar, Goa, Shimla Manali, Kashmir
+  const stats = siteStats.map((stat) => ({ ...stat, suffix: "" }));
 
   const renderServiceIcon = (iconName: string) => {
     switch (iconName) {
@@ -97,8 +101,24 @@ export default function Home() {
 
   return (
     <SiteLayout>
+      <main>
       {/* 1. Hero Section */}
       <CinematicHero />
+
+      {/* The 3D ghat road: the coach drives on as the visitor scrolls. */}
+      <GhatJourney />
+
+      {/* Key figures, counted up when they come into view. All are taken from the site's own data. */}
+      <section aria-label="Shri Swami Travels at a glance" className="border-b border-slate-200 bg-white py-10">
+        <dl className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-5 lg:grid-cols-4 lg:px-8">
+          {stats.map((stat) => (
+            <div key={stat.label} className="rounded-xl border border-slate-100 bg-slate-50/70 px-5 py-6 text-center">
+              <dd className="text-4xl font-extrabold tracking-tight text-blue-950 sm:text-5xl"><CountUp value={stat.value} suffix={stat.suffix} /></dd>
+              <dt className="mt-2 text-xs font-bold tracking-wider text-amber-700 uppercase">{stat.label}</dt>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       {/* 2. Our Services - Compact Visual Cards */}
       <section id="services" className="bg-slate-50 py-16">
@@ -171,10 +191,10 @@ export default function Home() {
 
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {selectedDestinations.map((tour) => (
+              <TiltCard key={tour.slug}>
               <Link
-                key={tour.slug}
                 href={`/packages/${tour.slug}`}
-                className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
+                className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
               >
                 <div className="relative h-44 overflow-hidden bg-blue-950">
                   <Image
@@ -207,6 +227,7 @@ export default function Home() {
                   </div>
                 </div>
               </Link>
+              </TiltCard>
             ))}
           </div>
         </div>
@@ -317,6 +338,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </main>
     </SiteLayout>
   );
 }

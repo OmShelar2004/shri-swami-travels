@@ -575,6 +575,17 @@ export const packages: TourPackage[] = [
   },
 ];
 
+/**
+ * Tours listed on the Tours page: poster tours first. The others still have their own tour page
+ * (the Destinations page links to them) but are not listed.
+ */
+const hiddenFromToursPage = new Set(["mumbai-darshan", "goa", "kerala", "tirupati-balaji-darshan", "ashtavinayak-darshan"]);
+const listedPackages = packages.filter((pkg) => !hiddenFromToursPage.has(pkg.slug));
+export const toursPagePackages: TourPackage[] = [
+  ...listedPackages.filter((pkg) => pkg.poster),
+  ...listedPackages.filter((pkg) => !pkg.poster),
+];
+
 /** The curated order used by the immersive destinations experience. */
 const destinationSlideSlugs = [
   "mahabaleshwar",
@@ -671,3 +682,14 @@ export const vehicleDetails: VehicleDetail[] = [
 ];
 
 export const vehicles: string[] = vehicleDetails.map((v) => v.name);
+
+/** Headline figures shown on the home page and on the journey hoarding. All come from the data above. */
+export const siteStats: { value: number; label: string }[] = [
+  { value: toursPagePackages.length, label: "Tour packages" },
+  { value: destinationSlides.length, label: "Destinations" },
+  { value: vehicleDetails.length, label: "Vehicle options" },
+  {
+    value: Math.max(...vehicleDetails.map((vehicle) => Number.parseInt(vehicle.capacity.replace(/^.*?(\d+)\D*$/, "$1"), 10) || 0)),
+    label: "Seats in our largest coach",
+  },
+];

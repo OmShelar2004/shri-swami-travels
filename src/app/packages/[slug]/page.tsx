@@ -2,7 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { packages, vehicleDetails } from "@/config/content";
+import { packages, toursPagePackages, vehicleDetails } from "@/config/content";
+import { ImageLightbox } from "@/components/motion/image-lightbox";
+import { ItineraryRoute } from "@/components/motion/itinerary-route";
 import { siteConfig } from "@/config/site";
 import { PageHero } from "@/components/page-hero";
 import { SiteLayout } from "@/components/site-layout";
@@ -42,6 +44,9 @@ export default async function PackageDetailPage({
   if (!tour) {
     notFound();
   }
+  const posterGallery = toursPagePackages
+    .filter((item) => item.poster)
+    .map((item) => ({ src: item.poster!, alt: `${item.name} tour poster`, caption: item.name }));
 
   return (
     <SiteLayout>
@@ -55,20 +60,26 @@ export default async function PackageDetailPage({
               {/* Image banner */}
               {tour.poster ? (
                 <div className="relative aspect-video overflow-hidden rounded-2xl shadow-sm bg-blue-950">
-                  <Image src={tour.poster} alt={`${tour.name} tour poster`} fill priority className="object-cover" sizes="(max-width: 1024px) 100vw, 60vw" />
+                  {/* Tap to view full screen and browse the other tour posters. */}
+                  <ImageLightbox
+                    images={posterGallery}
+                    startIndex={posterGallery.findIndex((item) => item.src === tour.poster)}
+                    transitionName={`tour-poster-${tour.slug}`}
+                    sizes="(max-width: 1024px) 100vw, 60vw"
+                    priority
+                  />
                 </div>
               ) : (
               <div className="relative h-72 overflow-hidden rounded-2xl shadow-sm sm:h-96 bg-blue-950">
-                <Image
-                  src={tour.image}
-                  alt={tour.imageAlt}
-                  fill
-                  priority
-                  className="object-cover"
+                <ImageLightbox
+                  images={[{ src: tour.image, alt: tour.imageAlt, caption: tour.name }]}
+                  transitionName={`tour-poster-${tour.slug}`}
                   sizes="(max-width: 1024px) 100vw, 60vw"
+                  imageClassName="ken-burns"
+                  priority
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-blue-950/75 via-transparent to-transparent" />
-                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white">
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-blue-950/75 via-transparent to-transparent" />
+                <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between text-white">
                   <span className="rounded-full bg-blue-950/80 px-3 py-1 text-xs font-bold uppercase tracking-wider backdrop-blur-sm border border-amber-400/40 text-amber-300">
                     {tour.category}
                   </span>
@@ -124,17 +135,7 @@ export default async function PackageDetailPage({
                 </div>
 
                 <div className="mt-6 space-y-4">
-                  {tour.itinerary.map((item) => (
-                    <div key={item.day} className="flex gap-4 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-                      <span className="flex h-8 w-14 shrink-0 items-center justify-center rounded-lg bg-blue-950 text-[11px] font-bold text-amber-400">
-                        {item.day}
-                      </span>
-                      <div>
-                        <h3 className="text-sm font-bold text-blue-950">{item.title}</h3>
-                        <p className="mt-1 text-xs leading-5 text-slate-600">{item.desc}</p>
-                      </div>
-                    </div>
-                  ))}
+                  <ItineraryRoute items={tour.itinerary} />
                 </div>
               </section>
 
