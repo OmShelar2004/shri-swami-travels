@@ -15,7 +15,15 @@ const filters = [
   "Pilgrimage",
   "South India",
   "Daily Tours",
+  "International",
 ] as const;
+
+// Not listed on the Tours page, but their tour pages stay (the Destinations page links to them).
+const hiddenFromToursPage = new Set(["mumbai-darshan", "goa", "kerala", "tirupati-balaji-darshan", "ashtavinayak-darshan"]);
+const listedPackages = packages.filter((pkg) => !hiddenFromToursPage.has(pkg.slug));
+
+// Tours with a promotional poster are shown first, in their listed order.
+const orderedPackages = [...listedPackages.filter((pkg) => pkg.poster), ...listedPackages.filter((pkg) => !pkg.poster)];
 
 type FilterType = (typeof filters)[number];
 
@@ -25,15 +33,15 @@ export default function PackagesPage() {
 
   const filteredPackages =
     activeFilter === "All"
-      ? packages
-      : packages.filter((pkg) => pkg.category === activeFilter);
+      ? orderedPackages
+      : orderedPackages.filter((pkg) => pkg.category === activeFilter);
 
   return (
     <SiteLayout>
       <PageHero
         eyebrow="Explore India"
         title="Tour Packages"
-        copy="Beautiful destinations across India, planned with a focus on comfort, reliable transport, and clear travel arrangements."
+        copy="Beautiful destinations across India and abroad, planned with a focus on comfort, reliable transport, and clear travel arrangements."
       />
 
       <main className="bg-slate-50 py-12">
@@ -81,29 +89,25 @@ export default function PackagesPage() {
                 key={tour.slug}
                 className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
               >
-                {/* Photo & Badge */}
-                <Link href={`/packages/${tour.slug}`} className="block relative h-48 overflow-hidden bg-blue-950">
+                {/* Poster (wide, shown whole) or photo. Badges sit below so they never cover the poster text. */}
+                <Link href={`/packages/${tour.slug}`} className="block relative aspect-video overflow-hidden bg-blue-950">
                   <Image
-                    src={tour.image}
-                    alt={tour.imageAlt}
+                    src={tour.poster ?? tour.image}
+                    alt={tour.poster ? `${tour.name} tour poster` : tour.imageAlt}
                     fill
                     className="object-cover transition duration-500 group-hover:scale-105"
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-blue-950/75 via-transparent to-transparent" />
-                  <span className="absolute bottom-2.5 left-2.5 rounded-full bg-blue-950/80 px-2.5 py-1 text-[10px] font-bold text-amber-300 border border-amber-400/30 backdrop-blur-sm uppercase">
-                    {tour.tag}
-                  </span>
-                  <span className="absolute top-2.5 right-2.5 rounded-full bg-blue-950/80 px-2.5 py-1 text-[10px] font-semibold text-white border border-white/20 backdrop-blur-sm">
-                    {tour.duration}
-                  </span>
                 </Link>
 
                 {/* Details */}
                 <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
-                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-amber-700">
-                      <span>{tour.category}</span>
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                      <span>{tour.category} · {tour.tag}</span>
+                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-slate-600">
+                        {tour.duration}
+                      </span>
                     </div>
 
                     <h2 className="mt-2 text-lg font-bold text-blue-950 group-hover:text-amber-700 transition">

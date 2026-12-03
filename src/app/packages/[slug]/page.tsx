@@ -53,6 +53,11 @@ export default async function PackageDetailPage({
             {/* Left Column: Structured Package Content */}
             <div className="space-y-8 lg:col-span-7">
               {/* Image banner */}
+              {tour.poster ? (
+                <div className="relative aspect-video overflow-hidden rounded-2xl shadow-sm bg-blue-950">
+                  <Image src={tour.poster} alt={`${tour.name} tour poster`} fill priority className="object-cover" sizes="(max-width: 1024px) 100vw, 60vw" />
+                </div>
+              ) : (
               <div className="relative h-72 overflow-hidden rounded-2xl shadow-sm sm:h-96 bg-blue-950">
                 <Image
                   src={tour.image}
@@ -72,6 +77,7 @@ export default async function PackageDetailPage({
                   </span>
                 </div>
               </div>
+              )}
 
               {/* 1. Overview */}
               <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">

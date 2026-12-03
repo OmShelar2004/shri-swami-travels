@@ -8,11 +8,13 @@ export interface TourPackage {
   slug: string;
   name: string;
   tag: string;
-  category: "Hill Stations" | "Beaches" | "Pilgrimage" | "South India" | "Daily Tours";
+  category: "Hill Stations" | "Beaches" | "Pilgrimage" | "South India" | "Daily Tours" | "International";
   summary: string;
   duration: string;
   image: string;
   imageAlt: string;
+  /** Wide (16:9) promotional poster with the tour name on it; shown on the Tours page and the tour page. */
+  poster?: string;
   highlights: string[];
   itinerary: ItineraryDay[];
   inclusions: string[];
@@ -114,6 +116,7 @@ export const packages: TourPackage[] = [
     summary: "Arthur's Seat, Venna Lake, Panchgani viewpoints and strawberry farms in the cool Western Ghats.",
     duration: "2 nights (promotional reference)",
     image: "/images/destinations/mahabaleshwar.png",
+    poster: "/images/tours/mahabaleshwar.jpg",
     imageAlt: "Scenic winding road through lush green Western Ghats mountains near Mahabaleshwar",
     highlights: ["Arthur's Seat & Kate's Point viewpoints", "Venna Lake boating & horse riding", "Panchgani Table Land & Mapro Garden"],
     itinerary: [
@@ -187,6 +190,7 @@ export const packages: TourPackage[] = [
     summary: "A classic Himalayan journey through pine-covered slopes, mountain valleys, and snow points.",
     duration: "Itinerary on request",
     image: "/images/destinations/shimla-manali.png",
+    poster: "/images/tours/shimla-kullu-manali.jpg",
     imageAlt: "Snow-covered Himalayan town in Shimla featuring the historic Christ Church on Mall Road",
     highlights: ["Shimla Mall Road, Ridge & Christ Church", "Solang Valley & Rohtang snow route", "Kullu river valley & local wool markets"],
     itinerary: [
@@ -231,6 +235,7 @@ export const packages: TourPackage[] = [
     summary: "Dal Lake Shikara rides, Gulmarg gondolas, and the lush pine meadows of Pahalgam.",
     duration: "5 nights (promotional reference)",
     image: "/images/destinations/kashmir-shikara.png",
+    poster: "/images/tours/exotic-kashmir.jpg",
     imageAlt: "Traditional Shikara boat floating on Dal Lake with snow-capped Himalayan peaks in Kashmir",
     highlights: ["Dal Lake Shikara ride & houseboat stay", "Gulmarg Gondola cable car & snow peaks", "Pahalgam Betaab Valley & Lidder River"],
     itinerary: [
@@ -411,6 +416,161 @@ export const packages: TourPackage[] = [
       "Experienced driver with hill-permit clearance and route knowledge",
       "Assistance with reporting time coordination for darshan slots",
       "All toll taxes, parking permits, and driver allowances",
+    ],
+  },
+  {
+    slug: "bangalore-mysore-ooty",
+    name: "Bangalore Mysore Ooty",
+    tag: "Palaces & tea hills",
+    category: "South India",
+    summary: "Garden city Bangalore, the royal Mysore Palace, and the tea hills and toy train of Ooty in one comfortable journey.",
+    duration: "Itinerary on request",
+    image: "/images/destinations/mysore-palace.jpg",
+    imageAlt: "Illuminated Mysore Palace at sunset",
+    poster: "/images/tours/bangalore-mysore-ooty.jpg",
+    highlights: ["Vidhana Soudha & Lalbagh in Bangalore", "Mysore Palace & Chamundi Hills", "Ooty tea gardens, lake & Nilgiri toy train"],
+    itinerary: [
+      {
+        day: "Day 1",
+        title: "Bangalore Sightseeing",
+        desc: "Arrival pickup and a city tour of Bangalore: Vidhana Soudha, Lalbagh Botanical Garden, and Bangalore Palace.",
+      },
+      {
+        day: "Day 2",
+        title: "Royal Mysore",
+        desc: "Drive to Mysore to visit the Mysore Palace, Chamundi Hills, and the evening fountains at Brindavan Gardens.",
+      },
+      {
+        day: "Day 3",
+        title: "Ghat Drive to Ooty",
+        desc: "Scenic drive through the Bandipur and Mudumalai forests up into the Nilgiri hills to Ooty.",
+      },
+      {
+        day: "Day 4",
+        title: "Ooty Tea Hills & Return",
+        desc: "Ooty Lake, tea gardens, Doddabetta Peak and the Nilgiri toy train (subject to availability), then the return journey.",
+      },
+    ],
+    inclusions: [
+      "Private AC vehicle for the full circuit",
+      "Experienced driver familiar with the Nilgiri ghat roads",
+      "All toll taxes, interstate permits and parking",
+      "Assistance with hotel bookings",
+    ],
+  },
+  {
+    slug: "konkan-darshan",
+    name: "Konkan Darshan",
+    tag: "Coastal Maharashtra",
+    category: "Beaches",
+    summary: "Tarkarli beach, Malvan, the sea fort of Sindhudurg and the Kunkeshwar temple along Maharashtra's Konkan coast.",
+    duration: "Itinerary on request",
+    image: "/images/tours/konkan-darshan.jpg",
+    imageAlt: "Konkan Darshan tour poster with Tarkarli beach, Sindhudurg Fort and Kunkeshwar Temple",
+    poster: "/images/tours/konkan-darshan.jpg",
+    highlights: ["Tarkarli beach & Tsunami Island", "Sindhudurg sea fort at Malvan", "Kunkeshwar Temple by the sea"],
+    itinerary: [
+      {
+        day: "Day 1",
+        title: "Drive to the Konkan Coast",
+        desc: "Scenic drive down to Malvan and Tarkarli. Check in and relax on the beach at sunset.",
+      },
+      {
+        day: "Day 2",
+        title: "Sindhudurg Fort & Tsunami Island",
+        desc: "Boat ride to Sindhudurg Fort, then water activities and snorkelling around Tsunami Island (weather permitting).",
+      },
+      {
+        day: "Day 3",
+        title: "Kunkeshwar Temple & Return",
+        desc: "Darshan at the seaside Kunkeshwar Temple near Devgad, followed by the return journey.",
+      },
+    ],
+    inclusions: [
+      "Roundtrip AC vehicle from Mumbai/Pune",
+      "Experienced driver for the coastal ghat roads",
+      "All toll taxes and parking",
+      "Help with beach-side stays and boat bookings",
+    ],
+  },
+  {
+    slug: "north-india-pilgrimage",
+    name: "Ayodhya Varanasi Prayagraj Vrindavan",
+    tag: "Sacred North India",
+    category: "Pilgrimage",
+    summary: "A sacred circuit of Shri Ram Janmabhoomi in Ayodhya, the ghats of Varanasi, the Triveni Sangam at Prayagraj and the temples of Vrindavan.",
+    duration: "Itinerary on request",
+    image: "/images/destinations/varanasi-ghats.jpg",
+    imageAlt: "Varanasi ghats on the Ganga at golden sunset",
+    poster: "/images/tours/north-india-pilgrimage.jpg",
+    highlights: ["Ram Mandir darshan in Ayodhya", "Ganga aarti at the Varanasi ghats", "Triveni Sangam at Prayagraj & Vrindavan temples"],
+    itinerary: [
+      {
+        day: "Day 1",
+        title: "Ayodhya",
+        desc: "Darshan at Shri Ram Janmabhoomi Mandir, Hanuman Garhi, and the evening aarti at Saryu Ghat.",
+      },
+      {
+        day: "Day 2",
+        title: "Varanasi",
+        desc: "Kashi Vishwanath darshan, a boat ride along the ghats, and the evening Ganga aarti at Dashashwamedh Ghat.",
+      },
+      {
+        day: "Day 3",
+        title: "Prayagraj",
+        desc: "Holy dip and boat ride at the Triveni Sangam, with visits to the Hanuman Mandir and Anand Bhavan.",
+      },
+      {
+        day: "Day 4",
+        title: "Vrindavan & Return",
+        desc: "Banke Bihari Temple, Prem Mandir and ISKCON Vrindavan, then the onward or return journey.",
+      },
+    ],
+    inclusions: [
+      "Private AC vehicle for the complete pilgrimage circuit",
+      "Driver experienced with temple towns and timings",
+      "All toll taxes, state permits and parking",
+      "Help with darshan timings and hotel bookings",
+    ],
+  },
+  {
+    slug: "thailand",
+    name: "Thailand",
+    tag: "International holiday",
+    category: "International",
+    summary: "Bangkok's Grand Palace and temples, the beaches of Pattaya, and a day out to Coral Island.",
+    duration: "Itinerary on request",
+    image: "/images/destinations/thailand-longtail.jpg",
+    imageAlt: "Longtail boat on turquoise water beside limestone cliffs in Thailand",
+    poster: "/images/tours/thailand.jpg",
+    highlights: ["Grand Palace & temples of Bangkok", "Pattaya beach & city", "Coral Island speedboat trip"],
+    itinerary: [
+      {
+        day: "Day 1",
+        title: "Arrival in Bangkok",
+        desc: "Arrival and transfer to Pattaya. Evening free to explore the beach road.",
+      },
+      {
+        day: "Day 2",
+        title: "Coral Island",
+        desc: "Speedboat trip to Coral Island for beaches and water activities (optional, at extra cost).",
+      },
+      {
+        day: "Day 3",
+        title: "Bangkok City",
+        desc: "Transfer to Bangkok to visit the Grand Palace and temples, followed by shopping time.",
+      },
+      {
+        day: "Day 4",
+        title: "Departure",
+        desc: "Free time before the airport transfer for the flight home.",
+      },
+    ],
+    inclusions: [
+      "Itinerary planning and coordination by our team",
+      "Help with flights, hotels and visa guidance",
+      "Airport and sightseeing transfers as per itinerary",
+      "Exact inclusions and price shared on enquiry",
     ],
   },
 ];
