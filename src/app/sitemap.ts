@@ -14,6 +14,7 @@ const staticRoutes = [
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
   { path: "/cancellation-policy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/payment-policy", changeFrequency: "yearly", priority: 0.3 },
 ] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {

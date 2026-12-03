@@ -1,10 +1,13 @@
 import { BookingError } from "@/features/bookings/booking-errors";
-import type {
-  BookingRepository,
-  CreateBookingRecordInput,
-  CustomerBooking,
-  DepartureForBooking,
+import {
+  CANCELLABLE_STATUSES,
+  type BookingRepository,
+  type CreateBookingRecordInput,
+  type CustomerBooking,
+  type CustomerBookingTerms,
+  type DepartureForBooking,
 } from "@/features/bookings/booking-service";
+import type { PolicyDocument } from "@/features/policies/policy-model";
 
 /**
  * Test double that mirrors the contract of the Supabase repository and the
@@ -15,6 +18,10 @@ export class InMemoryBookingRepository implements BookingRepository {
   departures = new Map<string, DepartureForBooking & { totalSeats: number; packageTitle: string }>();
   bookings: (CustomerBooking & { customerId: string; idempotencyKey: string; fingerprint: string; departureId: string; holdExpiresAtMs: number })[] = [];
   createCalls: CreateBookingRecordInput[] = [];
+  /** Policy documents by version id, standing in for the published policy tables. */
+  policyDocuments = new Map<string, PolicyDocument>();
+  snapshots = new Map<string, { policy: PolicyDocument | null; acceptedAt: string }>();
+  cancellations = new Map<string, NonNullable<CustomerBookingTerms["cancellation"]>>();
 
   constructor(private readonly clock: () => Date) {}
 
@@ -58,14 +65,19 @@ export class InMemoryBookingRepository implements BookingRepository {
 
     const departure = this.departures.get(input.departureId);
     if (!departure) throw new BookingError("DEPARTURE_NOT_FOUND");
+    // Mirrors the database: the accepted version must still be the one in force.
+    if (!departure.policy) throw new BookingError("POLICY_UNAVAILABLE");
+    if (input.quote.policyAccepted !== true) throw new BookingError("POLICY_NOT_ACCEPTED");
+    if (input.quote.policyVersionId !== departure.policy.versionId) throw new BookingError("POLICY_CHANGED");
     const seats = input.travellers.length;
     if (departure.totalSeats - this.heldOrConfirmedSeats(input.departureId) < seats) {
       throw new BookingError("INSUFFICIENT_SEATS");
     }
 
     const now = this.clock();
-    const holdExpiresAtMs = now.getTime() + (departure.pricingRule?.holdDurationMinutes ?? 10) * 60_000;
+    const holdExpiresAtMs = now.getTime() + 10 * 60_000;
     const reference = `SST-${String(this.bookings.length + 1).padStart(8, "0")}`;
+    this.snapshots.set(reference, { policy: this.policyDocuments.get(departure.policy.versionId) ?? null, acceptedAt: now.toISOString() });
     this.bookings.push({
       customerId: input.customerId,
       idempotencyKey: input.idempotencyKey,
@@ -101,6 +113,36 @@ export class InMemoryBookingRepository implements BookingRepository {
   async findCustomerBooking(customerId: string, reference: string) {
     const booking = this.bookings.find((candidate) => candidate.customerId === customerId && candidate.reference === reference);
     return booking ? this.toCustomerBooking(booking) : null;
+  }
+
+  async findCustomerBookingTerms(customerId: string, reference: string): Promise<CustomerBookingTerms | null> {
+    const booking = this.bookings.find((candidate) => candidate.customerId === customerId && candidate.reference === reference);
+    if (!booking) return null;
+    const snapshot = this.snapshots.get(reference);
+    return structuredClone({
+      reference,
+      status: booking.status,
+      policy: snapshot?.policy ?? null,
+      acceptedAt: snapshot?.acceptedAt ?? null,
+      cancellation: this.cancellations.get(reference) ?? null,
+      canRequestCancellation: CANCELLABLE_STATUSES.includes(booking.status),
+    });
+  }
+
+  async requestCancellation(reference: string) {
+    const booking = this.bookings.find((candidate) => candidate.reference === reference);
+    if (!booking) throw new BookingError("BOOKING_NOT_FOUND");
+    if (!CANCELLABLE_STATUSES.includes(booking.status)) throw new BookingError("CANCELLATION_NOT_AVAILABLE");
+    this.cancellations.set(reference, {
+      status: "REQUESTED",
+      initiatedBy: "CUSTOMER",
+      receivedAt: this.clock().toISOString(),
+      explanation: "Test calculation.",
+      requiresManualReview: false,
+      proposedRefundPaise: Math.ceil(booking.amountPaidPaise * 0.8),
+      approvedRefundPaise: null,
+    });
+    booking.status = "CANCELLATION_REQUESTED";
   }
 
   private toCustomerBooking(booking: InMemoryBookingRepository["bookings"][number]): CustomerBooking {

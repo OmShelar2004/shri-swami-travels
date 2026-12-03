@@ -104,6 +104,9 @@ export default function MyBookingsPage() {
                   {booking.paymentPlan === "advance" && booking.balanceDueAt && (
                     <p className="mt-1 text-xs text-slate-600">Balance due by {formatIstDateTime(booking.balanceDueAt)}.</p>
                   )}
+                  <Link href={`/account/bookings/${booking.reference}`} className="mt-3 inline-block text-sm font-semibold text-blue-950 underline">
+                    Booking terms &amp; cancellation
+                  </Link>
                 </article>
               ))}
             </>

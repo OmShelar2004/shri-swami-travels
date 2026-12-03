@@ -9,6 +9,10 @@ tour_packages ──< package_images
 tour_packages ──< departures ──< bookings ──< booking_travellers
                                     └──< payments ──< refunds
 profiles ──< bookings
+bookings ──1 booking_policy_snapshots >── policy_versions
+policy_versions ──< payment_policy_rules / cancellation_policy_rules / refund_policy_rules
+policy_versions ──< policy_change_logs
+bookings ──< cancellation_requests ──< refunds
 vehicles ──< vehicle_rental_enquiries
 tour_packages ──< customer_enquiries
 ```
@@ -25,7 +29,7 @@ Browser-submitted totals and confirmation claims will never be accepted.
 
 RLS is enabled for every table. Public visitors may only read published packages, visible images, bookable departures, and active vehicles. They may create enquiries, but cannot read enquiry or booking data.
 
-Authenticated customers may read only their own bookings, travellers, and payments. Administrators are identified by `profiles.role = 'ADMIN'`; dashboard operations will be routed through server-side authorization rather than granted broad browser write access.
+Authenticated customers may read only their own bookings, travellers, payments, accepted policy snapshots and cancellation requests. Customers cannot insert cancellation requests directly; they use the `request_booking_cancellation` function. Administrators are active rows in `admin_users`, with role `STAFF` or `OWNER` (`is_admin()`, `is_owner_admin()`). Policy tables are readable by admins only; visitors read the published policy through `resolve_policy_version`. All admin changes go through database functions that check the role. See `docs/policy-management.md`.
 
 The Supabase service-role client is for server-only payment processing and privileged operations. It must never be imported into a Client Component or exposed through a `NEXT_PUBLIC_` variable.
 

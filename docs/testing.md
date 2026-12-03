@@ -19,9 +19,30 @@ Vitest provides unit and component-test support. Playwright end-to-end tests wil
 - `tests/booking-routes.test.ts`: HTTP status codes, 401 without a session, 404 for another customer's booking,
   rate limiting, and the online-booking switch.
 - `tests/auth.test.ts`: email sign-in link, safe redirects after sign-in, callback and session status.
-- `tests/booking-display.test.ts`: rupee/IST formatting and which departures the booking page may show.
+- `tests/booking-display.test.ts`: rupee/IST formatting and which departures the booking page may show,
+  including the policy terms attached to each date.
+
+## Policy management tests
+
+- `tests/policy-model.test.ts`: cancellation-window checks (gaps, overlaps, open-ended last window),
+  draft form parsing, IST date input, rupees→paise, friendly database error messages.
+- `tests/admin-actions.test.ts`: signed-out visitors, customers, inactive admins and STAFF cannot
+  publish or decide cancellations; owners must tick the approval box.
+- `tests/booking-service.test.ts` and `tests/booking-routes.test.ts`: booking refused without
+  acceptance, with changed terms or with no published policy; the accepted version is saved;
+  customer cancellation requests, duplicates, and other customers' bookings (404).
+- `tests/booking-pricing.test.ts`: payment terms (advance %, due dates, disabled plans) come from the policy.
+- `tests/public-policy.test.tsx`: public pages show only the published policy and fall back safely.
 
 ## Database integration tests
+
+`supabase/tests/policy_management.test.sql` covers policy versioning: drafts never apply, only
+admins edit and only owners publish, publishing checks (approval note, no back-dating, complete
+windows, no overlaps), immutability, acceptance and snapshots, the 7-day full-payment rule,
+package/departure overrides and archive fallback, supersede history, cancellation windows at the
+IST day boundary, customer cancellation (including another customer's booking), single decisions,
+refunds that cannot exceed the approved amount, manual review, company cancellations, audit logs
+and read access. Run it after `booking_system.test.sql` in the same way.
 
 `supabase/tests/booking_system.test.sql` runs the real migrations and SQL functions: booking
 creation, rounding, unpublished/cancelled departures, insufficient seats with full rollback,
@@ -35,6 +56,7 @@ Against a **disposable** plain PostgreSQL 15+ database:
 psql "$TEST_DATABASE_URL" -f supabase/tests/local-auth-stub.sql   # plain PostgreSQL only
 for f in supabase/migrations/*.sql; do psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 psql "$TEST_DATABASE_URL" -f supabase/tests/booking_system.test.sql
+psql "$TEST_DATABASE_URL" -f supabase/tests/policy_management.test.sql
 ```
 
 Against a Supabase **test** project (never production), skip the stub.
@@ -45,3 +67,8 @@ Both were run in the dashboard **SQL Editor**, which needs no database password.
 does not understand psql commands, so remove the `\set ON_ERROR_STOP 1` line and change the
 final `\echo` into `select '...';` before pasting the test file. The migrations have not
 been applied to a production project yet.
+
+On 2026-12-03 all eight migrations (including the two policy-management ones) and both test
+files also passed on an in-memory PostgreSQL (PGlite) run. The two policy-management migrations
+have **not** yet been applied to the Supabase test project: after applying them, an owner must
+publish a policy before online booking works there (see `docs/policy-management.md`).

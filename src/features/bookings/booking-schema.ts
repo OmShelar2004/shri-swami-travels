@@ -29,6 +29,10 @@ export const bookingRequestSchema = z
     pickupLocation: z.string().trim().max(300).optional(),
     specialRequirements: z.string().trim().max(4000).optional(),
     idempotencyKey: z.uuid(),
+    /** The published policy version shown at checkout; must still be in force when booking. */
+    policyVersionId: z.uuid(),
+    /** The "I accept the booking terms" checkbox. Anything but true is refused. */
+    policyAccepted: z.boolean(),
   })
   .superRefine((request, context) => {
     const adults = request.travellers.filter((traveller) => traveller.type === "ADULT").length;

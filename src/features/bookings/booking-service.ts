@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
+import { z } from "zod";
+import type { PolicyDocument } from "@/features/policies/policy-model";
 import { BookingError } from "./booking-errors";
 import { bookingRequestSchema, type BookingRequest, type TravellerDetails } from "./booking-schema";
 import type { BookingPaymentStatus, BookingStatus } from "./booking-status";
-import { calculateBookingQuote, type PaymentPlan, type PricingRule } from "./pricing";
+import { calculateBookingQuote, type PaymentPlan, type PaymentTerms, type PricingRule } from "./pricing";
 
 export const BOOKING_REFERENCE_PATTERN = /^SST-[A-Z0-9]{8}$/;
 
@@ -17,6 +19,8 @@ export type DepartureForBooking = {
   packageIsPublished: boolean;
   packageUpdatedAt: string;
   pricingRule: (PricingRule & { updatedAt: string }) | null;
+  /** Published policy in force for this departure now (departure > package > global), or null if none. */
+  policy: { versionId: string; payment: PaymentTerms } | null;
 };
 
 export type CreateBookingRecordInput = {
@@ -39,6 +43,8 @@ export type CreateBookingRecordInput = {
     pricingRuleUpdatedAt: string;
     departureUpdatedAt: string;
     packageUpdatedAt: string;
+    policyVersionId: string;
+    policyAccepted: true;
     totalAmountPaise: number;
     initialAmountDuePaise: number;
     balanceAmountDuePaise: number;
@@ -73,6 +79,26 @@ export type CustomerBooking = {
   updatedAt: string;
 };
 
+/** What a customer sees about the terms they accepted and any cancellation in progress. */
+export type CustomerBookingTerms = {
+  reference: string;
+  status: BookingStatus;
+  policy: PolicyDocument | null;
+  acceptedAt: string | null;
+  cancellation: {
+    status: string;
+    initiatedBy: "CUSTOMER" | "COMPANY";
+    receivedAt: string;
+    explanation: string | null;
+    requiresManualReview: boolean;
+    proposedRefundPaise: number | null;
+    approvedRefundPaise: number | null;
+  } | null;
+  canRequestCancellation: boolean;
+};
+
+export const CANCELLABLE_STATUSES: readonly BookingStatus[] = ["CONFIRMED", "BALANCE_PENDING"];
+
 export interface BookingRepository {
   /** Looks up an earlier request with this idempotency key, for any customer. */
   findIdempotentRequest(idempotencyKey: string): Promise<{ customerId: string | null; requestFingerprint: string | null } | null>;
@@ -80,6 +106,10 @@ export interface BookingRepository {
   createBooking(input: CreateBookingRecordInput): Promise<CreateBookingRecordResult>;
   listCustomerBookings(customerId: string): Promise<CustomerBooking[]>;
   findCustomerBooking(customerId: string, reference: string): Promise<CustomerBooking | null>;
+  /** Accepted policy snapshot and latest cancellation request, for the customer's own booking only. */
+  findCustomerBookingTerms(customerId: string, reference: string): Promise<CustomerBookingTerms | null>;
+  /** Runs as the customer (their JWT); the database checks ownership, status and duplicates. */
+  requestCancellation(reference: string, reason: string): Promise<void>;
 }
 
 function requireCustomer(customerId: string | null): string {
@@ -100,6 +130,7 @@ export function fingerprintBookingRequest(request: BookingRequest): string {
     request.travellers.map((traveller) => [traveller.type, traveller.fullName, traveller.age ?? null]),
     request.pickupLocation ?? null,
     request.specialRequirements ?? null,
+    request.policyVersionId,
   ]);
   return createHash("sha256").update(canonical).digest("hex");
 }
@@ -116,6 +147,7 @@ export async function createBooking(input: {
   const parsed = bookingRequestSchema.safeParse(input.body);
   if (!parsed.success) throw new BookingError("INVALID_REQUEST");
   const request = parsed.data;
+  if (request.policyAccepted !== true) throw new BookingError("POLICY_NOT_ACCEPTED");
 
   const requestFingerprint = fingerprintBookingRequest(request);
   const record = {
@@ -159,10 +191,14 @@ async function quoteNewBooking(repository: BookingRepository, request: BookingRe
   }
   const cutoff = departure.bookingCutoffAt ?? departure.departureAt;
   if (cutoff.getTime() <= now.getTime()) throw new BookingError("BOOKING_CLOSED");
+  // The customer must have accepted the version that is in force right now.
+  if (!departure.policy) throw new BookingError("POLICY_UNAVAILABLE");
+  if (departure.policy.versionId !== request.policyVersionId) throw new BookingError("POLICY_CHANGED");
   if (!departure.pricingRule) throw new BookingError("PRICING_UNAVAILABLE");
 
   const quote = calculateBookingQuote({
     rule: departure.pricingRule,
+    payment: departure.policy.payment,
     adults: request.adults,
     children: request.children,
     departureAt: departure.departureAt,
@@ -177,6 +213,8 @@ async function quoteNewBooking(repository: BookingRepository, request: BookingRe
     pricingRuleUpdatedAt: departure.pricingRule.updatedAt,
     departureUpdatedAt: departure.departureUpdatedAt,
     packageUpdatedAt: departure.packageUpdatedAt,
+    policyVersionId: departure.policy.versionId,
+    policyAccepted: true as const,
     totalAmountPaise: quote.totalAmountPaise,
     initialAmountDuePaise: quote.initialAmountDuePaise,
     balanceAmountDuePaise: quote.balanceAmountDuePaise,
@@ -198,4 +236,36 @@ export async function getCustomerBooking(input: {
   const booking = await input.repository.findCustomerBooking(customerId, input.reference);
   if (!booking) throw new BookingError("BOOKING_NOT_FOUND");
   return booking;
+}
+
+export async function getCustomerBookingTerms(input: {
+  repository: BookingRepository;
+  customerId: string | null;
+  reference: string;
+}) {
+  const customerId = requireCustomer(input.customerId);
+  if (!BOOKING_REFERENCE_PATTERN.test(input.reference)) throw new BookingError("BOOKING_NOT_FOUND");
+  const terms = await input.repository.findCustomerBookingTerms(customerId, input.reference);
+  if (!terms) throw new BookingError("BOOKING_NOT_FOUND");
+  return terms;
+}
+
+const cancellationRequestSchema = z.object({ reason: z.string().trim().min(3).max(4000) });
+
+/** Customer asks to cancel. Nothing is cancelled or refunded until an owner admin approves. */
+export async function requestCustomerCancellation(input: {
+  repository: BookingRepository;
+  customerId: string | null;
+  reference: string;
+  body: unknown;
+}) {
+  const terms = await getCustomerBookingTerms(input);
+  const parsed = cancellationRequestSchema.safeParse(input.body);
+  if (!parsed.success) throw new BookingError("INVALID_REQUEST");
+  if (terms.cancellation && ["REQUESTED", "AWAITING_CUSTOMER_DECISION", "APPROVED", "PROCESSING"].includes(terms.cancellation.status)) {
+    throw new BookingError("CANCELLATION_ALREADY_REQUESTED");
+  }
+  if (!terms.canRequestCancellation) throw new BookingError("CANCELLATION_NOT_AVAILABLE");
+  await input.repository.requestCancellation(input.reference, parsed.data.reason);
+  return getCustomerBookingTerms(input);
 }

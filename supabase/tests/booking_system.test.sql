@@ -27,6 +27,21 @@ do $$ begin
   assert (select total_seats from public.departure_inventory where departure_id = '00000000-0000-4000-8000-0000000000d6') = 2, 'inventory seat total copied';
 end $$;
 
+-- Policy: bookings need a published policy. An owner admin publishes a test version
+-- (approved payment defaults: 30% advance, full payment within 7 days, 10-minute hold).
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000000e1');
+insert into public.profiles (id) values ('00000000-0000-4000-8000-0000000000e1');
+insert into public.admin_users (user_id, role) values ('00000000-0000-4000-8000-0000000000e1', 'OWNER');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000e1', true);
+do $$
+declare v uuid;
+begin
+  v := public.admin_create_policy_draft('GLOBAL', null, null, 'Booking test policy', 'Used only by booking_system.test.sql');
+  perform public.admin_update_policy_draft(v, '{"cancellationTiers":[{"minDaysBeforeDeparture":0,"maxDaysBeforeDeparture":null,"outcome":"MANUAL_REVIEW"}]}');
+  perform public.admin_publish_policy_version(v, null, 'Approved for the booking test run only');
+end $$;
+select set_config('request.jwt.claim.sub', '', true);
+
 -- 333333 paise per adult exercises rounding: 30% = 99999.9 -> advance 100000, balance 233333.
 insert into public.package_pricing_rules (id, package_id, adult_price_paise, child_price_paise) values
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a1', 333333, 200000),
@@ -35,7 +50,8 @@ insert into public.package_pricing_rules (id, package_id, adult_price_paise, chi
 create function pg_temp.quote(dep uuid, plan text, total bigint, initial_due bigint, balance bigint) returns jsonb language sql as $$
   select jsonb_build_object('paymentPlan', plan, 'pricingRuleId', r.id, 'pricingRuleUpdatedAt', r.updated_at,
     'departureUpdatedAt', d.updated_at, 'packageUpdatedAt', p.updated_at,
-    'totalAmountPaise', total, 'initialAmountDuePaise', initial_due, 'balanceAmountDuePaise', balance)
+    'totalAmountPaise', total, 'initialAmountDuePaise', initial_due, 'balanceAmountDuePaise', balance,
+    'policyVersionId', (select policy_version_id from public.resolve_policy_version(null, dep, now())), 'policyAccepted', true)
   from public.package_departures d join public.tour_packages p on p.id = d.package_id
   join public.package_pricing_rules r on r.package_id = p.id and r.is_active and r.departure_id is null
   where d.id = dep
@@ -75,6 +91,9 @@ begin
   assert b.hold_expires_at is not null, 'hold expiry recorded';
   assert (select count(*) from public.booking_holds where booking_id = b.id and status = 'ACTIVE') = 1, 'active hold';
   assert (select count(*) from public.booking_status_history where booking_id = b.id and next_status = 'PENDING_PAYMENT') = 1, 'status history';
+  assert exists (select 1 from public.booking_policy_snapshots s where s.booking_id = b.id and s.accepted_by = b.customer_id
+    and s.policy_version_id = (b.payment_rule_snapshot->>'policyVersionId')::uuid
+    and (s.payment_policy->>'advancePaymentPercent')::int = 30), 'accepted policy stored with the booking';
   select * into inv from public.departure_inventory where departure_id = b.departure_id;
   assert inv.held_seats = 1 and inv.confirmed_seats = 0, 'inventory holds one seat';
 end $$;

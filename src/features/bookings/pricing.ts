@@ -1,3 +1,4 @@
+import type { PaymentPolicy } from "@/features/policies/policy-model";
 import { BookingError } from "./booking-errors";
 
 /**
@@ -11,19 +12,23 @@ import { BookingError } from "./booking-errors";
  *   balance = total − advance
  * so advance + balance always equals the total exactly. The database function
  * `create_customer_booking` applies the identical rule and rejects any mismatch.
+ *
+ * Prices come from `package_pricing_rules`; the payment terms (which plans are allowed,
+ * advance %, balance due date, full-payment window) come from the published booking policy.
  */
 
 export type PaymentPlan = "FULL" | "ADVANCE";
 
-/** Active pricing rule, read from `package_pricing_rules` by trusted server code. */
+/** Active pricing rule (prices only), read from `package_pricing_rules` by trusted server code. */
 export type PricingRule = {
   id: string;
   adultPricePaise: number;
   childPricePaise: number | null;
-  advancePaymentPercent: number;
-  fullPaymentWindowDays: number;
-  holdDurationMinutes: number;
 };
+
+/** The payment part of the published policy that applies to the departure. */
+export type PaymentTerms = Pick<PaymentPolicy,
+  "fullPaymentEnabled" | "advancePaymentEnabled" | "advancePaymentPercent" | "balanceDueDaysBeforeDeparture" | "fullPaymentRequiredWithinDays">;
 
 export type BookingQuote = {
   paymentPlan: PaymentPlan;
@@ -60,27 +65,35 @@ export function calculateAdvancePaise(totalPaise: number, advancePercent: number
 }
 
 /**
- * Instant from which the full amount must be paid upfront: `fullPaymentWindowDays`
- * whole days before departure. Asia/Kolkata has no daylight saving, so this is
- * the same instant whether counted in IST calendar days or 24-hour periods.
+ * The instant `days` whole days before departure (balance due date, or the start of the
+ * full-payment window). Asia/Kolkata has no daylight saving, so this is the same instant
+ * whether counted in IST calendar days or 24-hour periods.
  */
-export function getBalanceDueAt(departureAt: Date, fullPaymentWindowDays: number): Date {
-  return new Date(departureAt.getTime() - fullPaymentWindowDays * DAY_MS);
+export function getBalanceDueAt(departureAt: Date, days: number): Date {
+  return new Date(departureAt.getTime() - days * DAY_MS);
 }
 
-export function isAdvancePaymentAvailable(departureAt: Date, now: Date, fullPaymentWindowDays: number) {
-  return now.getTime() < getBalanceDueAt(departureAt, fullPaymentWindowDays).getTime();
+/** Advance is offered only if the policy allows it and departure is outside the full-payment window. */
+export function isAdvancePaymentAvailable(departureAt: Date, now: Date, payment: PaymentTerms) {
+  return payment.advancePaymentEnabled
+    && now.getTime() < getBalanceDueAt(departureAt, payment.fullPaymentRequiredWithinDays).getTime();
+}
+
+/** Full payment is always possible unless the policy switches it off. */
+export function isFullPaymentAvailable(payment: PaymentTerms) {
+  return payment.fullPaymentEnabled;
 }
 
 export function calculateBookingQuote(input: {
   rule: PricingRule;
+  payment: PaymentTerms;
   adults: number;
   children: number;
   departureAt: Date;
   now: Date;
   paymentPlan: PaymentPlan;
 }): BookingQuote {
-  const { rule, adults, children, departureAt, now, paymentPlan } = input;
+  const { rule, payment, adults, children, departureAt, now, paymentPlan } = input;
 
   if (children > 0 && rule.childPricePaise === null) {
     throw new BookingError("PRICING_UNAVAILABLE");
@@ -92,6 +105,7 @@ export function calculateBookingQuote(input: {
   const totalAmountPaise = fromPaise(total);
 
   if (paymentPlan === "FULL") {
+    if (!isFullPaymentAvailable(payment)) throw new BookingError("PAYMENT_PLAN_NOT_AVAILABLE");
     return {
       paymentPlan,
       totalAmountPaise,
@@ -101,16 +115,15 @@ export function calculateBookingQuote(input: {
     };
   }
 
-  if (!isAdvancePaymentAvailable(departureAt, now, rule.fullPaymentWindowDays)) {
-    throw new BookingError("ADVANCE_NOT_AVAILABLE");
-  }
+  if (!payment.advancePaymentEnabled) throw new BookingError("PAYMENT_PLAN_NOT_AVAILABLE");
+  if (!isAdvancePaymentAvailable(departureAt, now, payment)) throw new BookingError("ADVANCE_NOT_AVAILABLE");
 
-  const initialAmountDuePaise = calculateAdvancePaise(totalAmountPaise, rule.advancePaymentPercent);
+  const initialAmountDuePaise = calculateAdvancePaise(totalAmountPaise, payment.advancePaymentPercent);
   return {
     paymentPlan,
     totalAmountPaise,
     initialAmountDuePaise,
     balanceAmountDuePaise: totalAmountPaise - initialAmountDuePaise,
-    balanceDueAt: getBalanceDueAt(departureAt, rule.fullPaymentWindowDays),
+    balanceDueAt: getBalanceDueAt(departureAt, payment.balanceDueDaysBeforeDeparture),
   };
 }
