@@ -416,10 +416,12 @@ select pg_temp.as_user('00000000-0000-4000-8000-0000000000c1');
 do $$ begin
   assert (select count(*) from public.booking_policy_snapshots) = 1, 'customer sees only their own booking terms';
   assert (select count(*) from public.policy_change_logs) = 0, 'customers cannot read the audit log';
+  assert (select count(*) from public.departure_inventory) = 0, 'customers cannot read seat counts';
 end $$;
 select pg_temp.as_user('00000000-0000-4000-8000-0000000000e2');
 do $$ begin
   assert (select count(*) from public.policy_versions) >= 6, 'admins can read every version';
+  assert (select count(*) from public.departure_inventory) > 0, 'admins can read seat counts (dashboard)';
 end $$;
 set local role anon;
 do $$ begin

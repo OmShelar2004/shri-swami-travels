@@ -33,6 +33,8 @@ Vitest provides unit and component-test support. Playwright end-to-end tests wil
   customer cancellation requests, duplicates, and other customers' bookings (404).
 - `tests/booking-pricing.test.ts`: payment terms (advance %, due dates, disabled plans) come from the policy.
 - `tests/public-policy.test.tsx`: public pages show only the published policy and fall back safely.
+- `tests/admin-dashboard.test.ts`: admin search text is cleaned before it reaches a database filter
+  (including Hindi/Marathi names), India-time day boundaries, lapsed holds, filters and paging.
 
 ## Database integration tests
 
@@ -68,7 +70,7 @@ does not understand psql commands, so remove the `\set ON_ERROR_STOP 1` line and
 final `\echo` into `select '...';` before pasting the test file. The migrations have not
 been applied to a production project yet.
 
-On 2026-12-03 all eight migrations (including the two policy-management ones) and both test
-files also passed on an in-memory PostgreSQL (PGlite) run. The two policy-management migrations
-have **not** yet been applied to the Supabase test project: after applying them, an owner must
+On 2026-12-03 all nine migrations (including the two policy-management ones and the
+admin-dashboard one) and both test files also passed on an in-memory PostgreSQL (PGlite) run.
+These three migrations have **not** yet been applied to the Supabase test project: after applying them, an owner must
 publish a policy before online booking works there (see `docs/policy-management.md`).
