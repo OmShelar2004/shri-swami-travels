@@ -293,7 +293,9 @@ export function OnlineBookingForm() {
               )}
             </div>
             <p className="mt-2 text-xs text-slate-600">
-              {departure.advanceAvailable
+              {!departure.advanceAvailable && !departure.fullPaymentAvailable
+                ? "Online booking is closed for this date. Please call or WhatsApp us to book."
+                : departure.advanceAvailable
                 ? `With the advance option, the balance is due by ${formatIstDateTime(departure.balanceDueAt)}.`
                 : policy.payment.advancePaymentEnabled
                   ? `This departure is within ${policy.payment.fullPaymentRequiredWithinDays} days, so full payment is required.`

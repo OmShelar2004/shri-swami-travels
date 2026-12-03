@@ -15,7 +15,7 @@ export default async function AdminOverviewPage() {
   const tiles: { label: string; value: number; href: string; note?: string; alert?: boolean }[] = [
     { label: "Bookings today", value: overview.bookingsToday, href: "/admin/bookings", note: "India time" },
     { label: "Bookings in the last 7 days", value: overview.bookingsThisWeek, href: "/admin/bookings" },
-    { label: "Seats on hold (unpaid)", value: overview.activeHolds, href: "/admin/bookings?status=PENDING_PAYMENT" },
+    { label: "Unpaid bookings on hold", value: overview.activeHolds, href: "/admin/bookings?status=PENDING_PAYMENT" },
     { label: "Confirmed bookings", value: overview.confirmed, href: "/admin/bookings?status=CONFIRMED" },
     { label: "Balance still due", value: overview.balanceDue, href: "/admin/bookings?status=BALANCE_PENDING" },
     { label: "Open cancellations", value: overview.openCancellations, href: "/admin/cancellations", alert: overview.openCancellations > 0 },

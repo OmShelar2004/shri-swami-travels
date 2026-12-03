@@ -92,6 +92,7 @@ select pg_temp.expect_error($s$ select pg_temp.book('00000000-0000-4000-8000-000
 set local role authenticated;
 select pg_temp.as_user('00000000-0000-4000-8000-0000000000c1');
 select pg_temp.expect_error($s$ select public.admin_create_policy_draft('GLOBAL', null, null, 'Customer draft', '') $s$, 'SST_FORBIDDEN');
+select pg_temp.expect_error($s$ select public.policy_validation_errors(gen_random_uuid()) $s$, 'SST_FORBIDDEN');
 select pg_temp.expect_error($s$ insert into public.policy_versions (scope, version_number, title) values ('GLOBAL', 50, 'Sneaky') $s$, 'row-level security');
 do $$ begin
   assert (select count(*) from public.policy_versions) = 0, 'customers cannot read policy tables directly';

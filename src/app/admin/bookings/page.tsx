@@ -66,6 +66,9 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
         <label className="text-sm font-semibold text-slate-800">Departure
           <select name="departure" defaultValue={departureId ?? ""} className={input}>
             <option value="">All</option>
+            {departureId && !upcoming.some((item) => item.id === departureId) && !past.some((item) => item.id === departureId) && (
+              <option value={departureId}>Selected departure</option>
+            )}
             <optgroup label="Upcoming">
               {upcoming.map((item) => <option key={item.id} value={item.id}>{formatIstDate(item.departureAt)} · {item.packageTitle ?? "Tour"}</option>)}
             </optgroup>

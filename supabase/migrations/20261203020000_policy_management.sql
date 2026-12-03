@@ -371,6 +371,8 @@ declare
   open_ended boolean := false;
   tier_count integer := 0;
 begin
+  -- Runs with owner rights, so only admins may look at (possibly unpublished) versions.
+  if not public.is_admin() then raise exception 'SST_FORBIDDEN'; end if;
   if not exists (select 1 from public.payment_policy_rules where policy_version_id = p_version_id) then
     errors := array_append(errors, 'Payment rules are missing.');
   end if;
