@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { siteConfig } from "@/config/site";
-import { PhoneIcon, WhatsAppIcon } from "@/components/icons";
+import { HomeIcon, PhoneIcon, TicketIcon, UserCircleIcon, WhatsAppIcon } from "@/components/icons";
 import { useLanguage } from "@/context/language-context";
 
 
@@ -16,10 +16,41 @@ const navigation = [
   { label: "Contact", href: "/contact" },
 ] as const;
 
+const accountLinks = [
+  { key: "home", href: "/", Icon: HomeIcon },
+  { key: "bookings", href: "/account/bookings", Icon: TicketIcon },
+  { key: "account", href: "/login", Icon: UserCircleIcon },
+] as const;
+
 export function SiteHeader() {
   const pathname = usePathname();
   const { language, setLanguage, t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+
+  // Close the menu when the page changes.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setMenuOpen(false);
+  }
+
+  // Close the menu on Escape or a click outside the header.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [menuOpen]);
 
   const isActive = (href: string) => {
     if (href === "/packages") {
@@ -29,7 +60,7 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 shadow-xs backdrop-blur-md">
+    <header ref={headerRef} className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 shadow-xs backdrop-blur-md">
       {/* Top phone & info strip for tablets & desktops */}
       <div className="hidden border-b border-slate-100 bg-blue-950 px-5 py-1.5 text-xs text-white sm:block lg:px-8">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
@@ -140,28 +171,57 @@ export function SiteHeader() {
             <option value="mr">मराठी</option>
           </select>
 
-          {/* Hamburger menu button */}
+          {/* Menu button (all screen sizes) */}
           <button
             type="button"
             aria-expanded={menuOpen}
-            aria-controls="mobile-navigation"
+            aria-controls="site-menu"
             onClick={() => setMenuOpen((open) => !open)}
-            className="grid h-9 w-9 place-items-center rounded-md border border-slate-300 text-lg text-blue-950 md:hidden"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-300 px-2.5 text-blue-950 transition hover:bg-slate-50"
           >
-            <span className="sr-only">Toggle navigation</span>
-            {menuOpen ? "×" : "☰"}
+            <span aria-hidden="true" className="text-lg leading-none">{menuOpen ? "×" : "☰"}</span>
+            <span className="hidden text-sm font-bold sm:inline">{t.nav.menu}</span>
+            <span className="sr-only sm:hidden">{t.nav.menu}</span>
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Menu panel: a dropdown on desktop, a full-width drawer on phones */}
       {menuOpen && (
         <nav
-          id="mobile-navigation"
-          aria-label="Mobile navigation"
-          className="border-t border-slate-200 bg-white px-5 py-4 shadow-lg md:hidden"
+          id="site-menu"
+          aria-label="Site menu"
+          className="border-t border-slate-200 bg-white px-5 py-4 shadow-lg md:absolute md:right-5 md:top-full md:mt-2 md:w-72 md:rounded-xl md:border md:px-3 md:py-3 lg:right-8"
         >
           <div className="grid gap-1">
+            {accountLinks.map(({ key, href, Icon }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setMenuOpen(false)}
+                  className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-bold transition ${
+                    active ? "bg-amber-50 text-blue-950" : "text-slate-700 hover:bg-slate-50 hover:text-blue-950"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`grid h-9 w-9 place-items-center rounded-xl bg-linear-to-br shadow-xs ring-1 transition group-hover:scale-105 ${
+                      active
+                        ? "from-amber-300 to-amber-500 text-blue-950 ring-amber-400/60"
+                        : "from-blue-900 to-blue-950 text-amber-300 ring-blue-950/10"
+                    }`}
+                  >
+                    <Icon className="h-[18px] w-[18px]" />
+                  </span>
+                  {t.nav[key]}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 grid gap-1 border-t border-slate-100 pt-3 md:hidden">
             {navigation.map(({ label, href }) => {
               const active = isActive(href);
               return (
@@ -181,7 +241,7 @@ export function SiteHeader() {
             })}
           </div>
 
-          <div className="mt-4 border-t border-slate-100 pt-3">
+          <div className="mt-4 border-t border-slate-100 pt-3 md:hidden">
             <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               Quick Assistance
             </p>

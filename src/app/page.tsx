@@ -9,8 +9,7 @@ import Image from "next/image";
 import { useLanguage } from "@/context/language-context";
 
 import Link from "next/link";
-import { packages, services, siteStats } from "@/config/content";
-import { CountUp } from "@/components/motion/count-up";
+import { packages, services } from "@/config/content";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { siteConfig } from "@/config/site";
 import { SiteLayout } from "@/components/site-layout";
@@ -32,7 +31,6 @@ import {
 export default function Home() {
   const { t } = useLanguage();
   const selectedDestinations = packages.slice(1, 5); // Mahabaleshwar, Goa, Shimla Manali, Kashmir
-  const stats = siteStats.map((stat) => ({ ...stat, suffix: "" }));
 
   const renderServiceIcon = (iconName: string) => {
     switch (iconName) {
@@ -107,18 +105,6 @@ export default function Home() {
 
       {/* The 3D ghat road: the coach drives on as the visitor scrolls. */}
       <GhatJourney />
-
-      {/* Key figures, counted up when they come into view. All are taken from the site's own data. */}
-      <section aria-label="Shri Swami Travels at a glance" className="border-b border-slate-200 bg-white py-10">
-        <dl className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-5 lg:grid-cols-4 lg:px-8">
-          {stats.map((stat) => (
-            <div key={stat.label} className="rounded-xl border border-slate-100 bg-slate-50/70 px-5 py-6 text-center">
-              <dd className="text-4xl font-extrabold tracking-tight text-blue-950 sm:text-5xl"><CountUp value={stat.value} suffix={stat.suffix} /></dd>
-              <dt className="mt-2 text-xs font-bold tracking-wider text-amber-700 uppercase">{stat.label}</dt>
-            </div>
-          ))}
-        </dl>
-      </section>
 
       {/* 2. Our Services - Compact Visual Cards */}
       <section id="services" className="bg-slate-50 py-16">

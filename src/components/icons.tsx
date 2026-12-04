@@ -126,3 +126,35 @@ export function CheckCircleIcon(props: IconProps) {
   );
 }
 
+
+export function HomeIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5" />
+      <path d="M10 21v-5.5a2 2 0 0 1 4 0V21" />
+    </svg>
+  );
+}
+
+export function TicketIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5V8z" />
+      <path d="M14.5 6v2.5" />
+      <path d="M14.5 11v2" />
+      <path d="M14.5 15.5V18" />
+      <path d="m7 12 1.5 1.5L11 10.5" />
+    </svg>
+  );
+}
+
+export function UserCircleIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <circle cx="12" cy="12" r="9.5" />
+      <circle cx="12" cy="10" r="3.25" />
+      <path d="M6.2 18.6a7 7 0 0 1 11.6 0" />
+    </svg>
+  );
+}

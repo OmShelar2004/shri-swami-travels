@@ -24,6 +24,10 @@ export interface Translations {
     contact: string;
     enquireNow: string;
     quickAssistance: string;
+    menu: string;
+    home: string;
+    bookings: string;
+    account: string;
   };
   hero: {
     eyebrow: string;
@@ -168,7 +172,7 @@ const en: Translations = {
     showingPackages: (count, category) => `Showing ${count} package${count === 1 ? "" : "s"}${category ? ` for “${category}”` : ""}`,
   },
   topStrip: { message: "Shri Swami Travels • Domestic Tours, Pilgrimages, Sightseeing & Vehicle Rentals", callLabel: "Call:" },
-  nav: { tours: "Tours", destinations: "Destinations", fleet: "Fleet", about: "About", contact: "Contact", enquireNow: "Enquire Now", quickAssistance: "Quick Assistance" },
+  nav: { tours: "Tours", destinations: "Destinations", fleet: "Fleet", about: "About", contact: "Contact", enquireNow: "Enquire Now", quickAssistance: "Quick Assistance", menu: "Menu", home: "Home", bookings: "My Bookings", account: "Account" },
   hero: { eyebrow: "Shri Swami Travels", title: "Comfortable, Memorable Journeys Across India", highlight: "Shri Swami Travels", subtitle: "Domestic tour packages, revered pilgrimages, daily sightseeing, and sanitized vehicle rentals planned with care, comfort, and direct personal coordination.", exploreBtn: "Explore Packages", contactBtn: "Contact Us", callBtn: "Call Now" },
   services: {
     eyebrow: "What We Offer",
@@ -312,7 +316,7 @@ const hi: Translations = {
     showingPackages: (count, category) => `${count} पैकेज दिखाए जा रहे हैं${category ? `: ${category}` : ""}`,
   },
   topStrip: { message: "श्री स्वामी ट्रैवल्स • घरेलू टूर, तीर्थस्थल यात्राएँ, साइटसीइंग & व्हेहिकल रेंटल्स", callLabel: "कॉल:" },
-  nav: { tours: "टूर्स", destinations: "गंतव्य", fleet: "वाहनों का बेड़ा", about: "हमारे बारे में", contact: "संपर्क करें", enquireNow: "अभी पूछताछ करें", quickAssistance: "त्वरित सहायता" },
+  nav: { tours: "टूर्स", destinations: "गंतव्य", fleet: "वाहनों का बेड़ा", about: "हमारे बारे में", contact: "संपर्क करें", enquireNow: "अभी पूछताछ करें", quickAssistance: "त्वरित सहायता", menu: "मेनू", home: "होम", bookings: "मेरी बुकिंग", account: "खाता" },
   hero: { eyebrow: "श्री स्वामी ट्रैवल्स", title: "भारत में आरामदायक, यादगार यात्राएँ", highlight: "श्री स्वामी ट्रैवल्स", subtitle: "घरेलू टूर पैकेज, पवित्र तीर्थयात्रा, दैनिक साइटसीइंग, और स्वच्छ वाहन किराया, देखभाल और व्यक्तिगत समन्वय के साथ।", exploreBtn: "पैकेज देखें", contactBtn: "संपर्क करें", callBtn: "कॉल करें" },
   booking: { eyebrow: "यात्रा पूछताछ और बुकिंग", title: "हमारे साथ अपनी अगली यात्रा की योजना बनाएँ", copy: "बताइए आप कहाँ जाना चाहते हैं। हमारी टीम सबसे अच्छा मार्ग, वाहन की उपलब्धता और व्यक्तिगत कोटेशन की पुष्टि करेगी।" },
   footer: { aboutText: "विश्वसनीय यात्रा विशेषज्ञों के साथ भारत घूमें।", explore: "देखें", policies: "नीतियाँ", contactTeam: "टीम से संपर्क करें", directBooking: "सीधी बुकिंग", viewContact: "संपर्क विवरण देखें", copyright: "© 2026 श्री स्वामी ट्रैवल्स। सर्वाधिकार सुरक्षित।", tourPackages: "टूर पैकेज", destinations: "गंतव्य", vehicleFleet: "वाहनों का बेड़ा", aboutUs: "हमारे बारे में", faq: "अक्सर पूछे जाने वाले सवाल", terms: "नियम और शर्तें", privacy: "गोपनीयता नीति", cancellation: "रद्द करने की नीति" },
@@ -345,7 +349,7 @@ const mr: Translations = {
     showingPackages: (count, category) => `${count} पॅकेज दिसत आहेत${category ? `: ${category}` : ""}`,
   },
   topStrip: { message: "श्री स्वामी ट्रॅव्हल्स • डोमेस्टिक टूर, पिलग्रिमेज, साइटसीइंग & व्हेइकल रेंटल्स", callLabel: "कॉल:" },
-  nav: { tours: "टूर्स", destinations: "पर्यटनस्थळे", fleet: "वाहनांचा ताफा", about: "आमच्याबद्दल", contact: "संपर्क", enquireNow: "आता चौकशी करा", quickAssistance: "त्वरित मदत" },
+  nav: { tours: "टूर्स", destinations: "पर्यटनस्थळे", fleet: "वाहनांचा ताफा", about: "आमच्याबद्दल", contact: "संपर्क", enquireNow: "आता चौकशी करा", quickAssistance: "त्वरित मदत", menu: "मेनू", home: "होम", bookings: "माझी बुकिंग", account: "खाते" },
   hero: { eyebrow: "श्री स्वामी ट्रॅव्हल्स", title: "भारतभर आरामदायक, संस्मरणीय प्रवास", highlight: "श्री स्वामी ट्रॅव्हल्स", subtitle: "डोमेस्टिक टूर पॅकेज, पवित्र पिलग्रिमेज, दैनंदिन साइटसीइंग, स्वच्छ व्हेइकल रेंटल्स, काळजी, आराम व थेट समन्वय.", exploreBtn: "पॅकेज पहा", contactBtn: "संपर्क साधा", callBtn: "आता कॉल करा" },
   booking: { eyebrow: "प्रवास चौकशी आणि बुकिंग", title: "आमच्यासोबत तुमच्या पुढील प्रवासाचे नियोजन करा", copy: "तुम्हाला कुठे जायचे आहे ते सांगा. आमची टीम योग्य मार्ग, वाहन उपलब्धता आणि वैयक्तिक कोटेशनची पुष्टी करेल." },
   footer: { aboutText: "विश्वासार्ह प्रवास तज्ज्ञांसोबत भारत फिरा.", explore: "पहा", policies: "धोरणे", contactTeam: "टीमशी संपर्क साधा", directBooking: "थेट बुकिंग", viewContact: "संपर्क तपशील पाहा", copyright: "© 2026 श्री स्वामी ट्रॅव्हल्स. सर्व हक्क राखीव.", tourPackages: "टूर पॅकेजेस", destinations: "पर्यटनस्थळे", vehicleFleet: "वाहनांचा ताफा", aboutUs: "आमच्याबद्दल", faq: "वारंवार विचारले जाणारे प्रश्न", terms: "अटी व शर्ती", privacy: "गोपनीयता धोरण", cancellation: "रद्द करण्याचे धोरण" },
