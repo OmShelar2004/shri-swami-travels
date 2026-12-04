@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { accountMessages } from "@/i18n/messages/account";
+import { getMessages } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Sign in",
-  description: "Sign in to Shri Swami Travels with a one-time email link.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const m = (await getMessages(accountMessages)).login;
+  return { title: m.metaTitle, description: m.metaDescription, robots: { index: false, follow: false } };
+}
 
 export default function LoginLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return children;

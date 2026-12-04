@@ -3,11 +3,11 @@
 import { useState, ViewTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { toursPagePackages } from "@/config/content";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { PageHero } from "@/components/page-hero";
 import { SiteLayout } from "@/components/site-layout";
-import { useLanguage } from "@/context/language-context";
+import { useContent, useLanguage, useMessages } from "@/context/language-context";
+import { packagesMessages } from "@/i18n/messages/packages";
 
 const filters = [
   "All",
@@ -23,6 +23,8 @@ type FilterType = (typeof filters)[number];
 
 export default function PackagesPage() {
   const { t } = useLanguage();
+  const m = useMessages(packagesMessages);
+  const { toursPagePackages, categoryLabel } = useContent();
   const [activeFilter, setActiveFilter] = useState<FilterType>("All");
 
   const filteredPackages =
@@ -33,9 +35,9 @@ export default function PackagesPage() {
   return (
     <SiteLayout>
       <PageHero
-        eyebrow="Explore India"
-        title="Tour Packages"
-        copy="Beautiful destinations across India and abroad, planned with a focus on comfort, reliable transport, and clear travel arrangements."
+        eyebrow={m.eyebrow}
+        title={m.title}
+        copy={m.copy}
       />
 
       <main className="bg-slate-50 py-12">
@@ -55,7 +57,7 @@ export default function PackagesPage() {
                       : "bg-white text-slate-700 hover:bg-slate-100 hover:text-blue-950 border border-slate-200"
                   }`}
                 >
-                  {filter === "All" ? t.common.all : filter}
+                  {filter === "All" ? t.common.all : categoryLabel(filter)}
                 </button>
               );
             })}
@@ -63,7 +65,7 @@ export default function PackagesPage() {
 
           <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
             <span>
-              {t.common.showingPackages(filteredPackages.length, activeFilter === "All" ? undefined : activeFilter)}
+              {t.common.showingPackages(filteredPackages.length, activeFilter === "All" ? undefined : categoryLabel(activeFilter))}
             </span>
             {activeFilter !== "All" && (
               <button
@@ -90,7 +92,7 @@ export default function PackagesPage() {
                     <div className="absolute inset-0">
                       <Image
                         src={tour.poster ?? tour.image}
-                        alt={tour.poster ? `${tour.name} tour poster` : tour.imageAlt}
+                        alt={tour.poster ? m.posterAlt(tour.name) : tour.imageAlt}
                         fill
                         className="object-cover transition duration-500 group-hover:scale-105"
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -103,7 +105,7 @@ export default function PackagesPage() {
                 <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
                     <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-700">
-                      <span>{tour.category} · {tour.tag}</span>
+                      <span>{categoryLabel(tour.category)} · {tour.tag}</span>
                       <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-slate-600">
                         {tour.duration}
                       </span>
@@ -132,13 +134,13 @@ export default function PackagesPage() {
                   <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3">
                     <Link
                       href={`/packages/${tour.slug}`}
-                      className="text-xs font-bold text-blue-950 hover:text-amber-700"
+                      className="inline-flex min-h-10 items-center text-xs font-bold text-blue-950 hover:text-amber-700"
                     >
                       {t.common.viewDetails} →
                     </Link>
                     <Link
                       href={`/packages/${tour.slug}#enquiry`}
-                      className="rounded-lg bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-blue-950 shadow-2xs transition hover:bg-amber-300"
+                      className="inline-flex min-h-10 items-center rounded-lg bg-amber-400 px-4 text-xs font-bold text-blue-950 shadow-2xs transition hover:bg-amber-300"
                     >
                       {t.common.enquire}
                     </Link>

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { useLanguage } from "@/context/language-context";
 import styles from "./cinematic-hero.module.css";
@@ -66,7 +66,7 @@ export function CinematicHero() {
   }, []);
 
   return (
-    <section ref={heroRef} data-no-reveal className={styles.hero} aria-label="Shri Swami Travels introduction">
+    <section ref={heroRef} data-no-reveal className={styles.hero} aria-label={t.heroExtra.sectionAria}>
       <div ref={depthRef} className={styles.depth} aria-hidden="true">
         <div ref={imageRef} className={styles.backdrop}>
           <Image src="/images/destinations/mahabaleshwar.png" alt="" fill priority sizes="100vw" className={styles.image} />
@@ -80,19 +80,22 @@ export function CinematicHero() {
           <p data-hero-eyebrow className={styles.eyebrow}>{t.hero.eyebrow}</p>
           <h1 data-hero-title className={styles.title} aria-label={t.hero.title}>
             {t.hero.title.split(" ").map((word, index) => (
-              <span key={`${word}-${index}`} className={styles.wordMask} aria-hidden="true">
-                <span data-hero-word className={styles.word}>{word}</span>{" "}
-              </span>
+              <Fragment key={`${word}-${index}`}>
+                {index > 0 && " "}
+                <span className={styles.wordMask} aria-hidden="true">
+                  <span data-hero-word className={styles.word}>{word}</span>
+                </span>
+              </Fragment>
             ))}
           </h1>
           <p data-hero-subtitle className={styles.subtitle}>{t.hero.subtitle}</p>
           <div data-hero-actions className={styles.actions}>
-            <Link href="/destinations" className={styles.primaryCta}>Explore Destinations <span aria-hidden="true">↗</span></Link>
-            <Link href="/contact" className={styles.secondaryCta}>Plan Your Trip <span aria-hidden="true">→</span></Link>
+            <Link href="/destinations" className={styles.primaryCta}>{t.heroExtra.exploreDestinations} <span aria-hidden="true">↗</span></Link>
+            <Link href="/contact" className={styles.secondaryCta}>{t.heroExtra.planTrip} <span aria-hidden="true">→</span></Link>
           </div>
         </div>
-        <a data-hero-scroll className={styles.scroll} href="#journey" aria-label="Scroll to the journey">
-          <span>Scroll to discover</span><i aria-hidden="true" />
+        <a data-hero-scroll className={styles.scroll} href="#journey" aria-label={t.heroExtra.scrollAria}>
+          <span>{t.heroExtra.scrollDiscover}</span><i aria-hidden="true" />
         </a>
       </div>
     </section>

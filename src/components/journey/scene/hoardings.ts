@@ -66,7 +66,9 @@ export function drawHoarding(stop: JourneyStop, index: number, total: number, fo
   context.fillStyle = "#fde68a";
   context.font = `800 30px ${fontFamily}`;
   const eyebrow = `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}  ·  ${stop.eyebrow.toUpperCase()}`;
-  context.fillText(eyebrow.split("").join(String.fromCharCode(8202)), left, 112);
+  // Letter-spacing only suits Latin text; spacing out Devanagari would split its joined letters.
+  const spaced = /[\u0900-\u097F]/.test(eyebrow) ? eyebrow : eyebrow.split("").join(String.fromCharCode(8202));
+  context.fillText(spaced, left, 112);
 
   context.fillStyle = "#ffffff";
   let titleSize = 84;

@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { packages, vehicleDetails } from "@/config/content";
+import { packages as englishPackages, vehicleDetails as englishVehicles } from "@/config/content";
+import { useContent, useLanguage, useMessages } from "@/context/language-context";
+import { enquiryFormMessages } from "@/i18n/messages/enquiry-form";
 import { siteConfig } from "@/config/site";
 import { PhoneIcon, WhatsAppIcon, CheckCircleIcon } from "@/components/icons";
+
+const englishPackageNames = new Map(englishPackages.map((pkg) => [pkg.slug, pkg.name]));
+const englishVehicleNames = englishVehicles.map((vehicle) => vehicle.name);
 
 interface EnquiryFormProps {
   initialService?: "tour" | "vehicle" | "general";
@@ -12,6 +17,9 @@ interface EnquiryFormProps {
 }
 
 export function EnquiryForm({ initialService = "tour", initialSelection = "", compact = false }: EnquiryFormProps) {
+  const m = useMessages(enquiryFormMessages);
+  const { language } = useLanguage();
+  const { packages, vehicleDetails } = useContent();
   const [serviceType, setServiceType] = useState<"tour" | "vehicle" | "general">(initialService);
   const [selection, setSelection] = useState(initialSelection);
   const [fullName, setFullName] = useState("");
@@ -27,12 +35,12 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
-      setErrorMessage("Please enter your full name.");
+      setErrorMessage(m.nameRequired);
       return;
     }
     const cleanPhone = phone.replace(/\D/g, "");
     if (cleanPhone.length < 10) {
-      setErrorMessage("Please enter a valid 10-digit mobile number.");
+      setErrorMessage(m.phoneInvalid);
       return;
     }
     setErrorMessage("");
@@ -46,12 +54,13 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
       });
       const result = await response.json().catch(() => null) as { error?: string } | null;
       if (!response.ok) {
-        setErrorMessage(result?.error ?? "We could not send your enquiry. Please try again or contact us on WhatsApp.");
+        // Server messages are in English, so other languages show the general message.
+        setErrorMessage((language === "en" ? result?.error : undefined) ?? m.sendFailed);
         return;
       }
       setSubmitted(true);
     } catch {
-      setErrorMessage("We could not send your enquiry. Please check your connection or contact us on WhatsApp.");
+      setErrorMessage(m.networkFailed);
     } finally {
       setIsSubmitting(false);
     }
@@ -83,10 +92,10 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-emerald-700">
           <CheckCircleIcon className="h-8 w-8" />
         </div>
-        <h3 className="mt-4 text-xl font-bold text-blue-950">Thank You, {fullName}!</h3>
+        <h3 className="mt-4 text-xl font-bold text-blue-950">{m.thanks(fullName)}</h3>
         <p className="mt-2 text-sm leading-6 text-slate-700">
-          Your travel enquiry has been received. Our team will contact you shortly on{" "}
-          <span className="font-semibold text-blue-950">{phone}</span> to discuss package details, itinerary options, and vehicle availability.
+          {m.receivedBefore}{" "}
+          <span className="font-semibold text-blue-950">{phone}</span> {m.receivedAfter}
         </p>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -95,13 +104,13 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
             onClick={handleWhatsAppRedirect}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
           >
-            <WhatsAppIcon className="h-4 w-4" /> Connect via WhatsApp
+            <WhatsAppIcon className="h-4 w-4" /> {m.connectWhatsApp}
           </button>
           <a
             href={`tel:${siteConfig.primaryContactNumber}`}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-950 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-900"
           >
-            <PhoneIcon className="h-4 w-4" /> Call {siteConfig.primaryContactNumber}
+            <PhoneIcon className="h-4 w-4" /> {m.call(siteConfig.primaryContactNumber)}
           </a>
         </div>
 
@@ -110,7 +119,7 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
           onClick={() => setSubmitted(false)}
           className="mt-5 text-xs font-semibold text-slate-500 underline hover:text-slate-800"
         >
-          Submit another enquiry
+          {m.submitAnother}
         </button>
       </div>
     );
@@ -119,9 +128,9 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
   return (
     <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <div>
-        <h3 className="text-xl font-bold text-blue-950">Send an Enquiry</h3>
+        <h3 className="text-xl font-bold text-blue-950">{m.title}</h3>
         <p className="mt-1 text-xs text-slate-600">
-          Share your travel plan. Our team will get back to you with custom itinerary and quotation.
+          {m.intro}
         </p>
       </div>
 
@@ -138,13 +147,13 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
 
       {/* Service Type Selector */}
       <div>
-        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">I am looking for</label>
+        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">{m.lookingFor}</label>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {(
             [
-              ["tour", "Tour Package"],
-              ["vehicle", "Vehicle Rental"],
-              ["general", "General Trip"],
+              ["tour", m.tour],
+              ["vehicle", m.vehicle],
+              ["general", m.general],
             ] as const
           ).map(([type, label]) => (
             <button
@@ -170,7 +179,7 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
       {serviceType === "tour" && (
         <div>
           <label htmlFor="package-select" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-            Select Tour Package
+            {m.selectPackage}
           </label>
           <select
             id="package-select"
@@ -178,9 +187,10 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
             onChange={(e) => setSelection(e.target.value)}
             className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-950"
           >
-            <option value="">-- Choose a package or destination --</option>
+            <option value="">{m.choosePackage}</option>
             {packages.map((pkg) => (
-              <option key={pkg.slug} value={pkg.name}>
+              // The value stays in English so the team receives the tour's usual name.
+              <option key={pkg.slug} value={englishPackageNames.get(pkg.slug) ?? pkg.name}>
                 {pkg.name} ({pkg.tag})
               </option>
             ))}
@@ -191,7 +201,7 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
       {serviceType === "vehicle" && (
         <div>
           <label htmlFor="vehicle-select" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-            Select Vehicle Required
+            {m.selectVehicle}
           </label>
           <select
             id="vehicle-select"
@@ -199,9 +209,9 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
             onChange={(e) => setSelection(e.target.value)}
             className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-950"
           >
-            <option value="">-- Choose a vehicle option --</option>
-            {vehicleDetails.map((v) => (
-              <option key={v.name} value={v.name}>
+            <option value="">{m.chooseVehicle}</option>
+            {vehicleDetails.map((v, index) => (
+              <option key={v.image} value={englishVehicleNames[index]}>
                 {v.name} ({v.capacity})
               </option>
             ))}
@@ -213,13 +223,13 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
       <div className={`grid gap-4 ${compact ? "grid-cols-1" : "sm:grid-cols-2"}`}>
         <div>
           <label htmlFor="fullName" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-            Full Name <span className="text-red-500">*</span>
+            {m.fullName} <span className="text-red-500">*</span>
           </label>
           <input
             id="fullName"
             type="text"
             required
-            placeholder="e.g. Rajesh Sharma"
+            placeholder={m.fullNamePlaceholder}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-950 focus:ring-1 focus:ring-blue-950"
@@ -228,13 +238,13 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
 
         <div>
           <label htmlFor="phone" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-            Mobile Number <span className="text-red-500">*</span>
+            {m.mobile} <span className="text-red-500">*</span>
           </label>
           <input
             id="phone"
             type="tel"
             required
-            placeholder="10-digit mobile number"
+            placeholder={m.mobilePlaceholder}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-950 focus:ring-1 focus:ring-blue-950"
@@ -246,12 +256,12 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
       <div className={`grid gap-4 ${compact ? "grid-cols-1" : "sm:grid-cols-2"}`}>
         <div>
           <label htmlFor="travelDate" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-            Approx. Travel Date
+            {m.travelDate}
           </label>
           <input
             id="travelDate"
             type="text"
-            placeholder="e.g. 15th Nov or Diwali week"
+            placeholder={m.travelDatePlaceholder}
             value={travelDate}
             onChange={(e) => setTravelDate(e.target.value)}
             className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-950 focus:ring-1 focus:ring-blue-950"
@@ -260,12 +270,12 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
 
         <div>
           <label htmlFor="travellers" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-            Number of Travellers / Seats
+            {m.travellers}
           </label>
           <input
             id="travellers"
             type="text"
-            placeholder="e.g. 4 adults, 2 kids"
+            placeholder={m.travellersPlaceholder}
             value={travellers}
             onChange={(e) => setTravellers(e.target.value)}
             className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-950 focus:ring-1 focus:ring-blue-950"
@@ -276,12 +286,12 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
       {/* Notes / Special requirements */}
       <div>
         <label htmlFor="notes" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-          Pickup Location & Details
+          {m.notes}
         </label>
         <textarea
           id="notes"
           rows={compact ? 2 : 3}
-          placeholder="e.g. Pickup from Dadar / Pune, budget preference, elder travellers requiring ground floor stay..."
+          placeholder={m.notesPlaceholder}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-950 focus:ring-1 focus:ring-blue-950"
@@ -299,19 +309,19 @@ export function EnquiryForm({ initialService = "tour", initialSelection = "", co
           disabled={isSubmitting}
           className="flex-1 rounded-lg bg-amber-400 px-6 py-3 text-center text-sm font-bold text-blue-950 shadow transition hover:bg-amber-300"
         >
-          {isSubmitting ? "Sending Enquiry…" : "Submit Enquiry"}
+          {isSubmitting ? m.sending : m.submit}
         </button>
         <button
           type="button"
           onClick={handleWhatsAppRedirect}
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-100"
         >
-          <WhatsAppIcon className="h-4 w-4 text-emerald-600" /> Chat on WhatsApp
+          <WhatsAppIcon className="h-4 w-4 text-emerald-600" /> {m.chatWhatsApp}
         </button>
       </div>
 
       <p className="text-center text-[11px] text-slate-500">
-        We respect your privacy. No spam. Direct personal assistance from Shri Swami Travels.
+        {m.privacy}
       </p>
     </form>
   );

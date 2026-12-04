@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, ViewTransition, type MouseEvent } from "react";
+import { useLanguage } from "@/context/language-context";
 import styles from "./image-lightbox.module.css";
 
 export type LightboxImage = { src: string; alt: string; caption: string };
@@ -24,6 +25,7 @@ export function ImageLightbox({ images, startIndex = 0, transitionName, sizes, p
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(startIndex);
+  const { t } = useLanguage();
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const touchStart = useRef<number | null>(null);
   const current = images[index] ?? images[0];
@@ -65,17 +67,17 @@ export function ImageLightbox({ images, startIndex = 0, transitionName, sizes, p
 
   return (
     <>
-      <button type="button" onClick={open} className={styles.trigger} aria-label={`Open ${trigger.caption} full screen`}>
+      <button type="button" onClick={open} className={styles.trigger} aria-label={t.header.openPhoto(trigger.caption)}>
         {transitionName
           ? <ViewTransition name={transitionName} share="morph" default="none"><div className="absolute inset-0">{triggerImage}</div></ViewTransition>
           : triggerImage}
-        <span className={styles.expandHint} aria-hidden="true">⤢ View full screen</span>
+        <span className={styles.expandHint} aria-hidden="true">⤢ {t.header.viewFullScreen}</span>
       </button>
 
       <dialog
         ref={dialog}
         className={styles.dialog}
-        aria-label={`${current.caption} (${index + 1} of ${images.length})`}
+        aria-label={t.header.photoPosition(current.caption, index + 1, images.length)}
         onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}
         onTouchStart={(event) => { touchStart.current = event.changedTouches[0]?.clientX ?? null; }}
         onTouchEnd={(event) => {
@@ -87,7 +89,7 @@ export function ImageLightbox({ images, startIndex = 0, transitionName, sizes, p
       >
         <figure className={styles.figure}>
           <button type="button" className={`${styles.stage} ${zoom ? styles.zoomed : ""}`} onClick={toggleZoom}
-            aria-label={zoom ? "Zoom out" : "Zoom in"}
+            aria-label={zoom ? t.header.zoomOut : t.header.zoomIn}
             style={zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}>
             <Image key={current.src} src={current.src} alt={current.alt} fill sizes="100vw" className={styles.photo} />
           </button>
@@ -98,11 +100,11 @@ export function ImageLightbox({ images, startIndex = 0, transitionName, sizes, p
         </figure>
         {images.length > 1 && (
           <>
-            <button type="button" className={`${styles.nav} ${styles.previous}`} onClick={() => go(-1)} aria-label="Previous photo">←</button>
-            <button type="button" className={`${styles.nav} ${styles.next}`} onClick={() => go(1)} aria-label="Next photo">→</button>
+            <button type="button" className={`${styles.nav} ${styles.previous}`} onClick={() => go(-1)} aria-label={t.header.previousPhoto}>←</button>
+            <button type="button" className={`${styles.nav} ${styles.next}`} onClick={() => go(1)} aria-label={t.header.nextPhoto}>→</button>
           </>
         )}
-        <button type="button" className={styles.close} onClick={() => dialog.current?.close()} aria-label="Close">✕</button>
+        <button type="button" className={styles.close} onClick={() => dialog.current?.close()} aria-label={t.header.close}>✕</button>
       </dialog>
     </>
   );

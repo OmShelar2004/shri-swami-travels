@@ -32,8 +32,8 @@
 .stopLink:focus-visible, .primaryLink:focus-visible, .stopButton:focus-visible { outline: 3px solid #fde68a; outline-offset: 3px; }
 
 .stops { position: absolute; right: clamp(.75rem, 2.5vw, 2rem); top: 50%; transform: translateY(-50%); }
-.stops ol { display: flex; flex-direction: column; gap: .35rem; margin: 0; padding: 0; list-style: none; }
-.stopButton { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; min-height: 1.9rem; border: 0; background: none; padding: 0; color: rgba(255, 255, 255, .75); cursor: pointer; }
+.stops ol { display: flex; flex-direction: column; gap: .1rem; margin: 0; padding: 0; list-style: none; }
+.stopButton { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; min-width: 2.25rem; min-height: 2.25rem; border: 0; background: none; padding: 0; color: rgba(255, 255, 255, .75); cursor: pointer; }
 .stopButton::after { width: .65rem; height: .65rem; flex: none; border: 2px solid rgba(255, 255, 255, .75); border-radius: 999px; background: rgba(6, 21, 45, .5); content: ""; transition: transform .25s ease, background-color .25s ease, border-color .25s ease; }
 .stopPassed::after { border-color: #fbbf24; background: #fbbf24; }
 .stopButton[aria-current="step"]::after { transform: scale(1.45); box-shadow: 0 0 0 4px rgba(251, 191, 36, .25); }

@@ -55,7 +55,7 @@ export default function AboutPage() {
             </div>
             <div className="flex flex-wrap gap-3">
               <a href={`tel:${siteConfig.primaryContactNumber}`} className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-5 py-2.5 text-xs font-bold text-blue-950 shadow-xs hover:bg-amber-300">
-                <PhoneIcon className="h-3.5 w-3.5" /> Call {siteConfig.primaryContactNumber}
+                <PhoneIcon className="h-3.5 w-3.5" /> {t.header.callNumber(siteConfig.primaryContactNumber)}
               </a>
               <Link href="/booking" className="inline-flex items-center rounded-lg border border-white/40 px-4 py-2.5 text-xs font-bold text-white hover:bg-white hover:text-blue-950">
                 {t.nav.enquireNow}

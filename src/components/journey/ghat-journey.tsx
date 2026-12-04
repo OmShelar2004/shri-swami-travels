@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { siteConfig } from "@/config/site";
-import { activeStopIndex, journeyStops, sectionProgress, type JourneyStop } from "@/features/journey/journey-stops";
+import { useLanguage } from "@/context/language-context";
+import { activeStopIndex, buildJourneyStops, journeyMessages, journeyStops as englishStops, sectionProgress, type JourneyStop } from "@/features/journey/journey-stops";
 import type { JourneyScene } from "./scene/create-journey-scene";
 import styles from "./ghat-journey.module.css";
 
@@ -32,12 +33,15 @@ function chooseExperience(): { mode: Mode; quality: Quality } {
   return { mode: "immersive", quality: small || (nav.deviceMemory !== undefined && nav.deviceMemory < 4) ? "lite" : "high" };
 }
 
-const lastStop = journeyStops.length - 1;
+const lastStop = englishStops.length - 1;
 
 /** The full text of a hoarding as list items (services include their description). */
 const stopDetails = (stop: JourneyStop) => (stop.items ? stop.items.map((item) => `${item.title}: ${item.text}`) : stop.lines);
 
 export function GhatJourney() {
+  const { language } = useLanguage();
+  const journeyStops = useMemo(() => buildJourneyStops(language), [language]);
+  const ui = journeyMessages[language].ui;
   const sectionRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
@@ -45,7 +49,7 @@ export function GhatJourney() {
   const [ready, setReady] = useState(false);
   const [active, setActive] = useState(-1);
   // Where each stop really is once the 3D scene has placed its hoardings.
-  const stopsRef = useRef<JourneyStop[]>(journeyStops);
+  const stopsRef = useRef<JourneyStop[]>(englishStops);
 
   useEffect(() => {
     const chosen = chooseExperience();
@@ -141,7 +145,8 @@ export function GhatJourney() {
       journey?.dispose();
       setReady(false);
     };
-  }, [experience]);
+    // The hoardings are drawn with the page's language, so the scene is rebuilt when it changes.
+  }, [experience, journeyStops]);
 
   const goToStop = (index: number) => {
     const section = sectionRef.current;
@@ -155,8 +160,8 @@ export function GhatJourney() {
     return (
       <section ref={sectionRef} id="journey" data-no-reveal aria-labelledby="journey-title" className={styles.list}>
         <div className={styles.listInner}>
-          <p className={styles.eyebrow}>The Shri Swami Travels road</p>
-          <h2 id="journey-title" className={styles.listTitle}>A journey through the ghats</h2>
+          <p className={styles.eyebrow}>{ui.road}</p>
+          <h2 id="journey-title" className={styles.listTitle}>{ui.title}</h2>
           <ol className={styles.listStops}>
             {journeyStops.map((stop, index) => (
               <li key={stop.id} className={styles.listStop}>
@@ -181,12 +186,12 @@ export function GhatJourney() {
       <div className={styles.stage}>
         <div ref={hostRef} className={styles.canvas} />
         <div className={styles.vignette} aria-hidden="true" />
-        {!ready && <div className={`${styles.loading} skeleton-shimmer`} role="status">Loading the road…</div>}
+        {!ready && <div className={`${styles.loading} skeleton-shimmer`} role="status">{ui.loading}</div>}
 
         <div ref={introRef} className={styles.intro}>
-          <p className={styles.eyebrow}>The Shri Swami Travels road</p>
-          <h2 id="journey-title" className={styles.introTitle}>A journey through the ghats</h2>
-          <p className={styles.introHint}><i aria-hidden="true" /> Scroll to drive on</p>
+          <p className={styles.eyebrow}>{ui.road}</p>
+          <h2 id="journey-title" className={styles.introTitle}>{ui.title}</h2>
+          <p className={styles.introHint}><i aria-hidden="true" /> {ui.hint}</p>
         </div>
 
         <div className={styles.caption} aria-live="polite">
@@ -197,13 +202,13 @@ export function GhatJourney() {
               {active === lastStop && <p className={styles.captionText}>{current.lines[0]}</p>}
               <div className={styles.captionActions}>
                 <Link href={current.href} className={active === lastStop ? styles.primaryLink : styles.stopLink}>{current.linkLabel} <span aria-hidden="true">→</span></Link>
-                {active === lastStop && <a href={`tel:${siteConfig.primaryContactNumber}`} className={styles.stopLink}>Call {siteConfig.primaryContactNumber}</a>}
+                {active === lastStop && <a href={`tel:${siteConfig.primaryContactNumber}`} className={styles.stopLink}>{ui.call(siteConfig.primaryContactNumber)}</a>}
               </div>
             </div>
           )}
         </div>
 
-        <nav className={styles.stops} aria-label="Journey stops">
+        <nav className={styles.stops} aria-label={ui.stopsNav}>
           <ol>
             {journeyStops.map((stop, index) => (
               <li key={stop.id}>

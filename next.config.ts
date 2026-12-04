@@ -15,6 +15,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Development only: lets phones and tablets open the dev server for testing, either on
+  // the same home Wi-Fi (192.168.x.x) or through a temporary Cloudflare test link.
+  // It has no effect on the live website.
+  allowedDevOrigins: ["192.168.*.*", "*.trycloudflare.com"],
   // cacheComponents / partialPrefetching are intentionally off: they prerender a static
   // shell whose scripts cannot carry the per-request CSP nonce set in src/proxy.ts, so the
   // browser would block all JavaScript. See docs/architecture.md ("Content Security Policy").

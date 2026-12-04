@@ -36,8 +36,8 @@
 .cardText { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: end; padding: .85rem 1rem; }
 .cardText small { color: #fcd34d; font-size: .62rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 .cardText strong { margin-top: .18rem; font-size: 1rem; }
-.dots { display: flex; gap: .45rem; margin-top: 1rem; }
-.dot { width: .45rem; height: .45rem; padding: 0; border: 0; border-radius: 999px; background: rgba(255,255,255,.45); cursor: pointer; transition: width .3s, background .3s; }
+.dots { display: flex; flex-wrap: wrap; gap: 0; margin: .4rem -.55rem 0; }
+.dot { box-sizing: content-box; width: .45rem; height: .45rem; padding: .9rem .55rem; background-clip: content-box; border: 0; border-radius: 999px; background: rgba(255,255,255,.45); cursor: pointer; transition: width .3s, background .3s; }
 .dotActive { width: 1.5rem; background: #fbbf24; }
 @keyframes backgroundEnterForward { from { transform: translateX(100%) scale(1.04); } to { transform: translateX(0) scale(1.035); } }
 @keyframes backgroundExitForward { from { transform: translateX(0) scale(1.035); } to { transform: translateX(-22%) scale(1.035); } }
@@ -48,5 +48,5 @@
 @keyframes riseIn { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: translateY(0); } }
 @keyframes cardRailForward { from { opacity: 0; transform: translateX(5rem); } to { opacity: 1; transform: translateX(0); } }
 @keyframes cardRailBackward { from { opacity: 0; transform: translateX(-5rem); } to { opacity: 1; transform: translateX(0); } }
-@media (max-width: 767px) { .slider,.content { min-height: calc(100svh - 4.1rem); } .content { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 1.5rem; padding-top: 3.25rem; } .copy { flex: 1; padding-top: 0; } .titleWrap { min-height: clamp(6.2rem, 30vw, 9.5rem); overflow: hidden; } .title { max-width: 13ch; font-size: clamp(3.1rem, 14vw, 4.75rem); } .summary { margin-top: 1.15rem; line-height: 1.55; } .footer { padding-top: 2rem; } .previews { width: 100%; padding-bottom: 0; } .rail { grid-auto-columns: minmax(6rem, 1fr); gap: .5rem; } .card { height: 6.5rem; } .cardText { padding: .45rem .5rem; } .cardText small { display: none; } .cardText strong { font-size: .68rem; line-height: 1.1; } .dots { margin-top: .75rem; } }
+@media (max-width: 767px) { .slider,.content { min-height: calc(100svh - 4.1rem); } .content { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 1.5rem; padding-top: 3.25rem; } .copy { flex: 1; padding-top: 0; } .titleWrap { min-height: clamp(6.2rem, 30vw, 9.5rem); overflow: hidden; } .title { max-width: 13ch; font-size: clamp(3.1rem, 14vw, 4.75rem); } .summary { margin-top: 1.15rem; line-height: 1.55; } .footer { padding-top: 2rem; } .previews { width: 100%; padding-bottom: 0; } .rail { grid-auto-columns: minmax(6rem, 1fr); gap: .5rem; } .card { height: 6.5rem; } .cardText { padding: .45rem .5rem; } .cardText small { display: none; } .cardText strong { font-size: .68rem; line-height: 1.1; } .dots { margin-top: .2rem; } }
 @media (prefers-reduced-motion: reduce) { .backgroundImage,.backgroundEnterForward,.backgroundExitForward,.backgroundEnterBackward,.backgroundExitBackward,.title,.summary,.cta,.footer,.rail { animation: none; } .progress span,.cta,.control,.card { transition: none; } }

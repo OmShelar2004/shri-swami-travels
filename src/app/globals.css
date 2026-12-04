@@ -89,3 +89,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   [data-reveal="drive"] .rounded-full { opacity: 1; scale: 1; }
   .ken-burns { animation: none; }
 }
+
+/* Wide letter-spacing pulls Hindi and Marathi letters apart and breaks the joining line on top,
+   so it is turned off for those languages (English parts marked lang="en" keep it). */
+:lang(hi),
+:lang(mr) {
+  letter-spacing: normal !important;
+}
