@@ -76,7 +76,7 @@ export function createJourneyScene({ container, stops, quality, onFrame, onConte
   const environment = buildEnvironment(scene, road, terrain, quality, anisotropy, hoardings.hoardings.map((hoarding) => hoarding.center));
   hoardings.hoardings.forEach((hoarding) => scene.add(hoarding.group));
 
-  const bus = createBus(fontFamily);
+  const bus = createBus(fontFamily, anisotropy);
   const shadowMap = shadowTexture();
   const shadowGeometry = new PlaneGeometry(3.6, 13.5);
   const shadowMaterial = new MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false });
