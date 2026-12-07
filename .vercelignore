@@ -1,0 +1,11 @@
+# Never upload secrets or local-only folders to Vercel.
+.env*
+!.env.example
+.claude
+.vercel
+.next
+node_modules
+coverage
+supabase/.temp
+*.pem
+*.csv

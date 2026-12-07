@@ -35,6 +35,13 @@ type Options = {
   onContextLost?: () => void;
 };
 
+/** Sharpest resolution used (2× covers phones and Retina screens without overloading the GPU). */
+const MAX_PIXEL_RATIO = 2;
+/** Lowest resolution a slow device is stepped down to. */
+const MIN_PIXEL_RATIO = 1;
+/** Average frame time above which the resolution is lowered (about 40 frames a second). */
+const SLOW_FRAME_SECONDS = 1 / 40;
+
 function shadowTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = 64;
@@ -54,8 +61,12 @@ function shadowTexture() {
 
 export function createJourneyScene({ container, stops, quality, onFrame, onContextLost }: Options): JourneyScene {
   const fontFamily = getComputedStyle(container).fontFamily || "system-ui, sans-serif";
-  const renderer = new WebGLRenderer({ antialias: quality === "high", powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === "high" ? 1.75 : 1.25));
+  // Phones have 2–3× screens: drawing at a lower resolution than that and stretching it makes the
+  // coach, trees and hoarding text look blurry, so every device starts at up to 2× with smoothed
+  // edges. If the device then cannot keep up, adjustResolution() steps it down.
+  const renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
@@ -182,9 +193,29 @@ export function createJourneyScene({ container, stops, quality, onFrame, onConte
   let last = 0;
   let needsRender = true;
 
+  // Frame timing while the coach is moving, used to lower the resolution on slow devices.
+  let timedFrames = 0;
+  let timedSeconds = 0;
+
+  /** Steps the resolution down when frames take too long; never steps it back up. */
+  function adjustResolution(seconds: number) {
+    if (pixelRatio <= MIN_PIXEL_RATIO) return;
+    timedFrames += 1;
+    timedSeconds += seconds;
+    if (timedFrames < 30) return;
+    const slow = timedSeconds / timedFrames > SLOW_FRAME_SECONDS;
+    timedFrames = 0;
+    timedSeconds = 0;
+    if (!slow) return;
+    pixelRatio = Math.max(MIN_PIXEL_RATIO, pixelRatio - 0.25);
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(container.clientWidth || 1, container.clientHeight || 1, false);
+  }
+
   function tick(now: number) {
     frame = 0;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
+    if (last) adjustResolution(dt);
     last = now;
     const previous = shown;
     shown += (target - shown) * (1 - Math.exp(-dt * 4.2));
