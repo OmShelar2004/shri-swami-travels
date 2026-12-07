@@ -4,32 +4,17 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PageHero } from "@/components/page-hero";
 import { SiteLayout } from "@/components/site-layout";
-import { formatInr, formatIstDate, formatIstDateTime } from "@/features/bookings/format";
+import { formatInr, formatIstDateTime } from "@/features/bookings/format";
+import { BookingTicket, type ApiBooking } from "@/components/booking/booking-ticket";
 import { Skeleton } from "@/components/motion/skeleton";
-import { useContent, useLanguage, useMessages } from "@/context/language-context";
+import { PayButton } from "@/components/payment/pay-button";
+import { useLanguage, useMessages } from "@/context/language-context";
 import { accountMessages } from "@/i18n/messages/account";
 
-type ApiBooking = {
-  reference: string;
-  status: string;
-  paymentStatus: string;
-  paymentPlan: string;
-  packageTitle: string | null;
-  departureAt: string | null;
-  travellerCount: number;
-  totalAmountPaise: number;
-  initialAmountDuePaise: number;
-  amountPaidPaise: number;
-  outstandingAmountPaise: number;
-  balanceDueAt: string | null;
-  holdExpiresAt: string | null;
-  createdAt: string;
-};
-
 export default function MyBookingsPage() {
-  const m = useMessages(accountMessages).bookings;
+  const messages = useMessages(accountMessages);
+  const m = messages.bookings;
   const { language } = useLanguage();
-  const { packageName } = useContent();
   const [state, setState] = useState<"loading" | "signed-out" | "ready" | "error">("loading");
   const [bookings, setBookings] = useState<ApiBooking[]>([]);
 
@@ -77,27 +62,24 @@ export default function MyBookingsPage() {
               </div>
               {bookings.length === 0 && <p className="text-sm text-slate-600">{m.none}</p>}
               {bookings.map((booking) => (
-                <article key={booking.reference} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">{booking.reference}</p>
-                      <h2 className="mt-1 text-lg font-bold text-blue-950">{booking.packageTitle ? packageName(booking.packageTitle) : m.tourBooking}</h2>
-                      <p className="text-sm text-slate-600">{m.departure(formatIstDate(booking.departureAt, language), booking.travellerCount)}</p>
-                    </div>
-                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">{m.status[booking.status] ?? booking.status}</span>
+                <div key={booking.reference} className="space-y-3">
+                  <BookingTicket booking={booking} />
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1">
+                    {booking.status === "pending_payment" && booking.holdExpiresAt && (
+                      <p className="w-full text-xs text-slate-600">{m.heldUntil(formatIstDateTime(booking.holdExpiresAt, language), formatInr(booking.initialAmountDuePaise))}</p>
+                    )}
+                    {booking.status === "balance_pending" && booking.balanceDueAt && booking.outstandingAmountPaise > 0 && (
+                      <p className="w-full text-xs text-slate-600">{m.balanceDue(formatIstDateTime(booking.balanceDueAt, language))}</p>
+                    )}
+                    {booking.status === "pending_payment" && booking.holdExpiresAt && (
+                      <PayButton reference={booking.reference} amountPaise={booking.initialAmountDuePaise} kind="initial" />
+                    )}
+                    {booking.status === "balance_pending" && booking.outstandingAmountPaise > 0 && (
+                      <PayButton reference={booking.reference} amountPaise={booking.outstandingAmountPaise} kind="balance" />
+                    )}
+                    <Link href={`/account/bookings/${booking.reference}`} className="text-sm font-semibold text-blue-950 underline underline-offset-2 hover:text-blue-800">{messages.ticket.view}</Link>
                   </div>
-                  <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-                    <div><dt className="text-slate-500">{m.total}</dt><dd className="font-semibold text-slate-900">{formatInr(booking.totalAmountPaise)}</dd></div>
-                    <div><dt className="text-slate-500">{m.paid}</dt><dd className="font-semibold text-slate-900">{formatInr(booking.amountPaidPaise)}</dd></div>
-                    <div><dt className="text-slate-500">{m.outstanding}</dt><dd className="font-semibold text-slate-900">{formatInr(booking.outstandingAmountPaise)}</dd></div>
-                  </dl>
-                  {booking.status === "pending_payment" && booking.holdExpiresAt && (
-                    <p className="mt-3 text-xs text-slate-600">{m.heldUntil(formatIstDateTime(booking.holdExpiresAt, language), formatInr(booking.initialAmountDuePaise))}</p>
-                  )}
-                  {booking.paymentPlan === "advance" && booking.balanceDueAt && (
-                    <p className="mt-1 text-xs text-slate-600">{m.balanceDue(formatIstDateTime(booking.balanceDueAt, language))}</p>
-                  )}
-                </article>
+                </div>
               ))}
             </>
           )}

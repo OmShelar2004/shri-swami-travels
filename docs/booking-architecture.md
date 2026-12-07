@@ -93,7 +93,7 @@ Milestone 3 performs only creation (→ `PENDING_PAYMENT`) and hold expiry
 - `POST /api/bookings` also allows 20 attempts per IP address per 10 minutes on each server
   instance, as a best-effort first line of defence.
 
-## Next milestone
+## Payments (Milestone 4)
 
-Razorpay test-mode orders for the `initial_amount_due_paise`, signature/webhook
-verification, and the payment-driven transitions to `BALANCE_PENDING` / `CONFIRMED`.
+Razorpay test-mode payments, signature and webhook verification, and the payment-driven
+transitions to `BALANCE_PENDING` / `CONFIRMED` are described in `docs/payment-integration.md`.

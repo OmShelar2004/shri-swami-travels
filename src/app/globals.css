@@ -96,3 +96,16 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 :lang(mr) {
   letter-spacing: normal !important;
 }
+
+/* Printing a ticket (/account/bookings/<reference>): print only the ticket, in colour, on a
+   white page. Everything else on the page is hidden. */
+@media print {
+  @page { margin: 12mm; }
+  body:has(.print-area) * { visibility: hidden; }
+  body:has(.print-area) .print-area,
+  body:has(.print-area) .print-area * { visibility: visible; }
+  body:has(.print-area) .print-area { position: absolute; inset: 0 0 auto 0; }
+  .print-area .ticket { box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; break-inside: avoid; }
+  .print-area .ticket-notch { background: #fff; }
+  .no-print { display: none !important; }
+}

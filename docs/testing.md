@@ -35,6 +35,7 @@ Against a **disposable** plain PostgreSQL 15+ database:
 psql "$TEST_DATABASE_URL" -f supabase/tests/local-auth-stub.sql   # plain PostgreSQL only
 for f in supabase/migrations/*.sql; do psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 psql "$TEST_DATABASE_URL" -f supabase/tests/booking_system.test.sql
+psql "$TEST_DATABASE_URL" -f supabase/tests/payments.test.sql
 ```
 
 Against a Supabase **test** project (never production), skip the stub.
@@ -45,3 +46,7 @@ Both were run in the dashboard **SQL Editor**, which needs no database password.
 does not understand psql commands, so remove the `\set ON_ERROR_STOP 1` line and change the
 final `\echo` into `select '...';` before pasting the test file. The migrations have not
 been applied to a production project yet.
+
+`supabase/tests/payments.test.sql` (Milestone 4) tests `record_razorpay_payment`: full and
+advance payments, repeats, duplicates, wrong amounts, late payments with and without free
+seats, and that browser roles cannot call it. It needs no edits before pasting into the SQL Editor.

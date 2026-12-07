@@ -11,6 +11,10 @@ const istDate = Object.fromEntries(
   Object.entries(locales).map(([language, locale]) => [language, new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", dateStyle: "medium" })]),
 ) as Record<DateLanguage, Intl.DateTimeFormat>;
 
+const istTime = Object.fromEntries(
+  Object.entries(locales).map(([language, locale]) => [language, new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", timeStyle: "short" })]),
+) as Record<DateLanguage, Intl.DateTimeFormat>;
+
 /** Formats integer paise as rupees without floating-point arithmetic, e.g. 12345050 → "₹1,23,450.50". */
 export function formatInr(paise: number): string {
   if (!Number.isSafeInteger(paise)) return "—";
@@ -27,4 +31,8 @@ export function formatIstDateTime(iso: string | null | undefined, language: Date
 
 export function formatIstDate(iso: string | null | undefined, language: DateLanguage = "en") {
   return iso ? istDate[language].format(new Date(iso)) : "—";
+}
+
+export function formatIstTime(iso: string | null | undefined, language: DateLanguage = "en") {
+  return iso ? `${istTime[language].format(new Date(iso))} IST` : "—";
 }

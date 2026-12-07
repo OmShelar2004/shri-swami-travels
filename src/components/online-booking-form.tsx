@@ -9,6 +9,7 @@ import type { PublicDeparture } from "@/features/bookings/departure-availability
 import { formatInr, formatIstDate, formatIstDateTime } from "@/features/bookings/format";
 import { calculateAdvancePaise } from "@/features/bookings/pricing";
 import { Skeleton } from "@/components/motion/skeleton";
+import { PayButton } from "@/components/payment/pay-button";
 
 const inputClass =
   "mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-950 focus:ring-1 focus:ring-blue-950";
@@ -146,7 +147,8 @@ export function OnlineBookingForm() {
         <p className="mt-3">{m.totals(formatInr(created.totalAmountPaise), formatInr(created.initialAmountDuePaise))}</p>
         {created.balanceDueAt && <p>{m.balanceBy(formatInr(created.balanceAmountDuePaise), formatIstDateTime(created.balanceDueAt, language))}</p>}
         <p className="mt-3">{m.heldUntil(formatIstDateTime(created.holdExpiresAt, language))}</p>
-        <Link href="/account/bookings" className="mt-5 inline-block rounded-lg bg-blue-950 px-5 py-3 font-bold text-white hover:bg-blue-900">{m.viewBookings}</Link>
+        <PayButton reference={created.reference} amountPaise={created.initialAmountDuePaise} kind="initial" className="mt-5" />
+        <Link href="/account/bookings" className="mt-4 inline-block text-sm font-semibold text-blue-950 underline">{m.viewBookings}</Link>
       </div>
     );
   }
