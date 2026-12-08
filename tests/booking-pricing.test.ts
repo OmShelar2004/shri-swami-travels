@@ -6,20 +6,18 @@ import {
   getBalanceDueAt,
   type PricingRule,
 } from "@/features/bookings/pricing";
+import { testPayment as payment } from "./support/policy-fixtures";
 
 const rule: PricingRule = {
   id: "rule-1",
   adultPricePaise: 1_250_000, // ₹12,500.00 (test value, not a real package price)
   childPricePaise: 800_000,
-  advancePaymentPercent: 30,
-  fullPaymentWindowDays: 7,
-  holdDurationMinutes: 10,
 };
 const now = new Date("2026-12-02T06:30:00.000Z"); // 12:00 IST
 const departureIn30Days = new Date("2027-01-01T01:30:00.000Z"); // 07:00 IST
 
 function quote(overrides: Partial<Parameters<typeof calculateBookingQuote>[0]> = {}) {
-  return calculateBookingQuote({ rule, adults: 2, children: 1, departureAt: departureIn30Days, now, paymentPlan: "FULL", ...overrides });
+  return calculateBookingQuote({ rule, payment, adults: 2, children: 1, departureAt: departureIn30Days, now, paymentPlan: "FULL", ...overrides });
 }
 
 describe("booking pricing", () => {
@@ -78,11 +76,27 @@ describe("booking pricing", () => {
   it("rejects fractional or unsafe amounts instead of using floating point", () => {
     expect(() => calculateAdvancePaise(100.5, 30)).toThrow();
     expect(() => calculateAdvancePaise(Number.MAX_SAFE_INTEGER + 1, 30)).toThrow();
-    expect(() => calculateBookingQuote({ rule: { ...rule, adultPricePaise: 10.25 }, adults: 1, children: 0, departureAt: departureIn30Days, now, paymentPlan: "FULL" })).toThrow();
+    expect(() => calculateBookingQuote({ rule: { ...rule, adultPricePaise: 10.25 }, payment, adults: 1, children: 0, departureAt: departureIn30Days, now, paymentPlan: "FULL" })).toThrow();
   });
 
   it("refuses to invent a child price when none is configured", () => {
     expect(() => quote({ rule: { ...rule, childPricePaise: null } })).toThrow(BookingError);
     expect(quote({ rule: { ...rule, childPricePaise: null }, children: 0 }).totalAmountPaise).toBe(2_500_000);
+  });
+
+  it("takes the payment terms from the policy, not hard-coded values", () => {
+    const custom = { ...payment, advancePaymentPercent: 25, balanceDueDaysBeforeDeparture: 10, fullPaymentRequiredWithinDays: 12 };
+    const result = quote({ paymentPlan: "ADVANCE", payment: custom });
+    expect(result.initialAmountDuePaise).toBe(825_000);
+    expect(result.balanceDueAt?.toISOString()).toBe("2026-12-22T01:30:00.000Z");
+    const departureIn10Days = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000);
+    expect(() => quote({ paymentPlan: "ADVANCE", payment: custom, departureAt: departureIn10Days })).toThrow("full payment is required");
+  });
+
+  it("refuses a payment option the policy switches off", () => {
+    expect(() => quote({ paymentPlan: "ADVANCE", payment: { ...payment, advancePaymentEnabled: false } }))
+      .toThrow(expect.objectContaining({ code: "PAYMENT_PLAN_NOT_AVAILABLE" }));
+    expect(() => quote({ paymentPlan: "FULL", payment: { ...payment, fullPaymentEnabled: false } }))
+      .toThrow(expect.objectContaining({ code: "PAYMENT_PLAN_NOT_AVAILABLE" }));
   });
 });

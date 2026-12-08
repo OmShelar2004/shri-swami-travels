@@ -4,6 +4,10 @@ This document records the approved production-booking design before API and UI w
 
 ## Defaults
 
+Since policy management, these are the values of the booking **policy**, edited in
+`/admin/policies` and stored per version (see `docs/policy-management.md`). The values below
+are the approved defaults; the code reads whatever version is published.
+
 - INR integer paise only.
 - Full payment: 100%.
 - Advance payment: 30%; balance: 70%.
@@ -92,6 +96,16 @@ Milestone 3 performs only creation (→ `PENDING_PAYMENT`) and hold expiry
   on every server instance. They are technical defaults and can be changed in that migration.
 - `POST /api/bookings` also allows 20 attempts per IP address per 10 minutes on each server
   instance, as a best-effort first line of defence.
+
+## Policy terms at checkout
+
+Each booking request must include `policyVersionId` (the version shown to the customer) and
+`policyAccepted: true`. The server and the database both check that this version is still in
+force (`POLICY_CHANGED` otherwise) and take the payment rules (plans allowed, advance %, balance
+due days, full-payment window, hold minutes) from it instead of `package_pricing_rules`, which now
+supplies prices only. A copy of the accepted policy is saved in `booking_policy_snapshots`.
+New error codes: `POLICY_UNAVAILABLE`, `POLICY_NOT_ACCEPTED`, `POLICY_CHANGED`,
+`PAYMENT_PLAN_NOT_AVAILABLE`, `CANCELLATION_NOT_AVAILABLE`, `CANCELLATION_ALREADY_REQUESTED`.
 
 ## Payments (Milestone 4)
 

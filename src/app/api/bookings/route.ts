@@ -11,7 +11,7 @@ import {
 import { createBooking, listCustomerBookings } from "@/features/bookings/booking-service";
 import { isOnlineBookingEnabled } from "@/features/bookings/online-booking";
 
-/** Create a booking for the signed-in customer and hold seats for 10 minutes. */
+/** Create a booking for the signed-in customer and hold seats for the time set in the published policy. */
 export async function POST(request: Request) {
   if (!isOnlineBookingEnabled()) return bookingErrorResponse(new BookingError("ONLINE_BOOKING_DISABLED"));
   if (!hasAllowedOrigin(request)) return jsonResponse({ error: { code: "FORBIDDEN", message: "This request was rejected." } }, 403);

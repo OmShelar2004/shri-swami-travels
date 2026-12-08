@@ -66,7 +66,10 @@ Current Implementation
 - A core booking backend (Milestone 3): `POST /api/bookings`, `GET /api/bookings`
   and `GET /api/bookings/{reference}` for signed-in customers, server-side INR
   pricing (full or 30% advance), 10-minute seat holds and booking status history.
-  It has no UI and no payment collection yet.
+  It has no payment collection yet.
+- Admin-configurable, versioned payment, cancellation and refund policies
+  (`/admin/policies`), with booking snapshots, cancellation review and refund
+  records (`/admin/cancellations`). See `docs/policy-management.md`.
 
 Before launch, configure Supabase and production secrets, publish approved
 legal/business information, connect the real domain, and complete final QA.
@@ -148,6 +151,38 @@ or enquiry experience.
 - Hidden behind `NEXT_PUBLIC_ONLINE_BOOKING_ENABLED` (off by default) until online
   payment exists. The enquiry form is unchanged. Setup steps: `docs/customer-accounts.md`.
 
+### Completed policy management
+
+- Admin area `/admin` for active `admin_users` (roles `STAFF` and `OWNER`): drafts,
+  owner-only publishing with an approval note, immutable published versions, version
+  history and audit logs; global, package and departure-specific versions.
+- Checkout shows the terms in force and requires an "I accept" tick; the booking stores a
+  copy of the accepted version. Payment rules (advance %, due dates, hold time) come from
+  the published policy.
+- Customers can view the terms they accepted and request a cancellation; owners approve or
+  reject with the refund calculated from the booking's own terms; staff record refunds.
+  Company cancellations always offer a full refund.
+- Public `/payment-policy`, `/cancellation-policy` and `/terms` pages are generated from the
+  published version.
+- **Not published yet.** The proposed cancellation percentages are only in a draft and need
+  owner/legal approval; the refund processing estimate and the OWNER account are still to be
+  decided. Until a version is published, online booking is refused and the policy pages show
+  "being finalised" wording. Details and an owner checklist: `docs/policy-management.md`.
+
+### Completed admin dashboard (read-only)
+
+- `/admin` overview: bookings today and this week, unpaid holds, confirmed and
+  balance-due bookings, open cancellations, new enquiries, latest bookings and
+  next departures.
+- `/admin/bookings`: search by reference, name, phone or email; filter by status
+  and departure; each booking shows customer, trip, money, payments, travellers,
+  status history, accepted terms and cancellations.
+- `/admin/departures` (seats confirmed, held and free) and `/admin/enquiries`
+  (tour and vehicle enquiries).
+- Read-only: it changes nothing. Tours, dates and prices are still edited in
+  Supabase. Migration `20261203030000_admin_dashboard_access.sql` lets admins
+  read seat counts.
+
 ### Fixed: JavaScript blocked in production builds
 
 The strict security policy (CSP) blocked all of the site's JavaScript in production builds,
@@ -159,8 +194,12 @@ in `docs/architecture.md`.
 
 - Only a Supabase **test** project (`shri-swami-travels-test`) has been migrated. No
   production Supabase project exists yet, and the website is not yet connected to one.
-- There is no staff admin UI, Razorpay integration, webhook, or payment collection
-  yet, so online booking stays switched off in production.
+- The admin UI shows bookings, departures and enquiries and manages policies,
+  cancellations and refunds; it cannot yet edit packages, prices or departures. There is no Razorpay integration, webhook, or payment collection yet, so
+  online booking stays switched off in production and refunds cannot be recorded until
+  payments exist.
+- The two policy-management migrations and the admin-dashboard migration are not yet
+  applied to the Supabase test project.
 - Email sign-in needs Supabase redirect URLs and, before launch, custom SMTP
   (see `docs/customer-accounts.md`). The new pages are English-only.
 - The booking/inventory SQL passes its integration tests on plain PostgreSQL 16 and on

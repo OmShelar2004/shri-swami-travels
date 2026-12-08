@@ -8,6 +8,12 @@ export const legalMessages = defineMessages<{
   terms: Page;
   privacy: Page;
   cancellation: Page;
+  payment: Page;
+  /** Heading above the booking terms on the Terms page. */
+  bookingTermsHeading: string;
+  seeAlso: string;
+  paymentLink: string;
+  cancellationLink: string;
 }>(
   {
     eyebrow: "Policy Information",
@@ -36,6 +42,15 @@ export const legalMessages = defineMessages<{
         "Contact Shri Swami Travels directly to understand the cancellation terms applicable to your proposed trip.",
       ],
     },
+    payment: {
+      metaTitle: "Payment Policy",
+      title: "Payment policy",
+      paragraphs: ["Our payment terms for online booking are being finalised and will be published here once approved by Shri Swami Travels."],
+    },
+    bookingTermsHeading: "Booking terms",
+    seeAlso: "See also:",
+    paymentLink: "Payment policy",
+    cancellationLink: "Cancellation & refund policy",
   },
   {
     eyebrow: "नीति जानकारी",
@@ -64,6 +79,15 @@ export const legalMessages = defineMessages<{
         "अपनी प्रस्तावित यात्रा पर लागू रद्दीकरण शर्तें जानने के लिए सीधे श्री स्वामी ट्रैवल्स से संपर्क करें।",
       ],
     },
+    payment: {
+      metaTitle: "भुगतान नीति",
+      title: "भुगतान नीति",
+      paragraphs: ["ऑनलाइन बुकिंग के लिए हमारी भुगतान शर्तें तय की जा रही हैं और श्री स्वामी ट्रैवल्स की स्वीकृति के बाद यहाँ प्रकाशित की जाएँगी।"],
+    },
+    bookingTermsHeading: "बुकिंग की शर्तें",
+    seeAlso: "यह भी देखें:",
+    paymentLink: "भुगतान नीति",
+    cancellationLink: "रद्दीकरण और धनवापसी नीति",
   },
   {
     eyebrow: "धोरण माहिती",
@@ -92,5 +116,14 @@ export const legalMessages = defineMessages<{
         "तुमच्या प्रस्तावित प्रवासाला लागू असलेल्या रद्दीकरणाच्या अटी जाणून घेण्यासाठी थेट श्री स्वामी ट्रॅव्हल्सशी संपर्क साधा.",
       ],
     },
+    payment: {
+      metaTitle: "पेमेंट धोरण",
+      title: "पेमेंट धोरण",
+      paragraphs: ["ऑनलाइन बुकिंगसाठी आमच्या पेमेंटच्या अटी ठरवल्या जात आहेत आणि श्री स्वामी ट्रॅव्हल्सच्या मंजुरीनंतर येथे प्रसिद्ध केल्या जातील."],
+    },
+    bookingTermsHeading: "बुकिंगच्या अटी",
+    seeAlso: "हेही पहा:",
+    paymentLink: "पेमेंट धोरण",
+    cancellationLink: "रद्दीकरण व परतावा धोरण",
   },
 );

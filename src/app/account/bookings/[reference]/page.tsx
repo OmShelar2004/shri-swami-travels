@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
+import { BookingTermsPanel } from "@/components/booking/booking-terms-panel";
 import { BookingTicket, type ApiBooking } from "@/components/booking/booking-ticket";
 import { Skeleton } from "@/components/motion/skeleton";
 import { PageHero } from "@/components/page-hero";
@@ -71,6 +72,7 @@ export default function BookingTicketPage({ params }: { params: Promise<{ refere
                   {t.print}
                 </button>
               </div>
+              <BookingTermsPanel reference={state.booking.reference} />
             </>
           )}
         </div>

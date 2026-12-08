@@ -18,6 +18,21 @@ insert into public.package_departures (id, package_id, departure_at, total_seats
 insert into public.package_pricing_rules (id, package_id, adult_price_paise) values
   ('00000000-0000-4000-8000-0000000004b1', '00000000-0000-4000-8000-0000000004a1', 500000);
 
+-- Bookings need a published policy: an owner admin publishes a test version
+-- (approved payment defaults: 30% advance, full payment within 7 days, 10-minute hold).
+insert into auth.users (id) values ('00000000-0000-4000-8000-0000000004e1');
+insert into public.profiles (id) values ('00000000-0000-4000-8000-0000000004e1');
+insert into public.admin_users (user_id, role) values ('00000000-0000-4000-8000-0000000004e1', 'OWNER');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000004e1', true);
+do $$
+declare v uuid;
+begin
+  v := public.admin_create_policy_draft('GLOBAL', null, null, 'Payments test policy', 'Used only by payments.test.sql');
+  perform public.admin_update_policy_draft(v, '{"cancellationTiers":[{"minDaysBeforeDeparture":0,"maxDaysBeforeDeparture":null,"outcome":"MANUAL_REVIEW"}]}');
+  perform public.admin_publish_policy_version(v, null, 'Approved for the payments test run only');
+end $$;
+select set_config('request.jwt.claim.sub', '', true);
+
 -- Books one or two adults; returns the booking id.
 create function pg_temp.book(dep uuid, idem uuid, plan text, adults integer) returns uuid language sql as $$
   select (public.create_customer_booking('00000000-0000-4000-8000-0000000004c1', dep, idem, repeat('b', 64),
@@ -27,7 +42,8 @@ create function pg_temp.book(dep uuid, idem uuid, plan text, adults integer) ret
        'departureUpdatedAt', d.updated_at, 'packageUpdatedAt', p.updated_at,
        'totalAmountPaise', 500000 * adults,
        'initialAmountDuePaise', case when plan = 'FULL' then 500000 * adults else ceil(500000 * adults * 30 / 100.0)::bigint end,
-       'balanceAmountDuePaise', case when plan = 'FULL' then 0 else 500000 * adults - ceil(500000 * adults * 30 / 100.0)::bigint end)
+       'balanceAmountDuePaise', case when plan = 'FULL' then 0 else 500000 * adults - ceil(500000 * adults * 30 / 100.0)::bigint end,
+       'policyVersionId', (select policy_version_id from public.resolve_policy_version(null, dep, now())), 'policyAccepted', true)
      from public.package_departures d join public.tour_packages p on p.id = d.package_id
      join public.package_pricing_rules r on r.package_id = p.id where d.id = dep))).result_booking_id
 $$;
