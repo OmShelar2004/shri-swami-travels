@@ -10,7 +10,8 @@ export function proxy(request: NextRequest) {
     // style="" attributes (next/image, animations) cannot carry a nonce. Allowing them is
     // low risk; scripts and <style> elements remain nonce-restricted.
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' blob: data: https://*.razorpay.com",
+    // *.supabase.co: tour photos uploaded in the admin area (Supabase Storage, bucket site-media).
+    "img-src 'self' blob: data: https://*.razorpay.com https://*.supabase.co",
     "font-src 'self' data:",
     "connect-src 'self' https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com",
     // Razorpay Checkout opens its payment window in a frame from these hosts.

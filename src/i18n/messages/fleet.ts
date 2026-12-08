@@ -1,8 +1,9 @@
 import { defineMessages } from "../language";
+import { editable } from "@/i18n/editable";
 
 type Feature = { title: string; text: string };
 
-export const fleetMessages = defineMessages<{
+export const fleetMessages = editable("fleet", defineMessages<{
   metaTitle: string;
   metaDescription: string;
   eyebrow: string;
@@ -78,4 +79,4 @@ export const fleetMessages = defineMessages<{
     call: (number) => `कॉल करा ${number}`,
     whatsapp: "व्हॉट्सअॅपवर संदेश पाठवा",
   },
-);
+));

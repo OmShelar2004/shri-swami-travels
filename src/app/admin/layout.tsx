@@ -24,6 +24,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
               <Link href="/admin/enquiries" className="hover:underline">Enquiries</Link>
               <Link href="/admin/cancellations" className="hover:underline">Cancellations &amp; refunds</Link>
               <Link href="/admin/policies" className="hover:underline">Policies</Link>
+              <Link href="/admin/content" className="hover:underline">Website content</Link>
             </nav>
           </div>
           <div className="flex items-center gap-3 text-xs">
@@ -35,7 +36,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-5 py-8">{children}</main>
+      <main data-no-reveal className="mx-auto max-w-6xl px-5 py-8">{children}</main>
     </div>
   );
 }

@@ -40,6 +40,7 @@ function fakeClient(
 
 const departureTables = {
   tour_packages: { data: { id: "p1" }, error: null },
+  tour_booking_settings: { data: null, error: null },
   package_departures: {
     data: [{ id: "d1", departure_at: "2027-01-01T06:00:00.000Z", return_at: null, booking_cutoff_at: null, pickup_information: null }],
     error: null,
@@ -65,8 +66,8 @@ describe("expired seat holds are released before showing data", () => {
 
   it("skips the cleanup for an unknown or unpublished package", async () => {
     const log: string[] = [];
-    const result = await listOpenDepartures(fakeClient(log, { tour_packages: { data: null, error: null } }), "nope", now);
-    expect(result).toEqual({ departures: [], policies: {} });
+    const result = await listOpenDepartures(fakeClient(log, { tour_packages: { data: null, error: null }, tour_booking_settings: { data: null, error: null } }), "nope", now);
+    expect(result).toEqual({ departures: [], policies: {}, ownDate: null });
     expect(log).not.toContain("rpc:expire_stale_bookings");
   });
 

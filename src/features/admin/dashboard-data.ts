@@ -217,12 +217,14 @@ export type DepartureRow = {
   heldSeats: number;
   confirmedSeats: number;
   freeSeats: number | null;
+  /** Made for one customer's own travel date (not a group date). */
+  customerDate: boolean;
 };
 
 export async function listDepartures(supabase: SupabaseClient, options: { now?: Date; past?: boolean; limit?: number } = {}): Promise<DepartureRow[]> {
   const nowIso = (options.now ?? new Date()).toISOString();
   let query = supabase.from("package_departures")
-    .select("id, departure_at, return_at, departure_status, is_bookable, tour_packages(title)");
+    .select("*, tour_packages(title)");
   query = options.past
     ? query.lt("departure_at", nowIso).order("departure_at", { ascending: false })
     : query.gte("departure_at", nowIso).order("departure_at", { ascending: true });
@@ -251,6 +253,7 @@ export async function listDepartures(supabase: SupabaseClient, options: { now?: 
       heldSeats: held,
       confirmedSeats: confirmed,
       freeSeats: total === null ? null : Math.max(0, total - held - confirmed),
+      customerDate: Boolean((departure as { is_customer_date?: boolean }).is_customer_date),
     };
   });
 }

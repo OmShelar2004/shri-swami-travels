@@ -25,7 +25,10 @@ export function DepartureTable({ departures }: { departures: DepartureRow[] }) {
               <td className="px-4 py-2 font-semibold">{formatIstDateTime(departure.departureAt)}
                 {departure.returnAt && <span className="block text-xs font-normal text-slate-500">returns {formatIstDate(departure.returnAt)}</span>}
               </td>
-              <td className="px-4 py-2">{departure.packageTitle ?? "—"}</td>
+              <td className="px-4 py-2">
+                {departure.packageTitle ?? "—"}
+                {departure.customerDate && <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900">Customer&apos;s own date</span>}
+              </td>
               <td className="px-4 py-2 text-xs">{departure.status.toLowerCase()}{departure.isBookable ? "" : " · not bookable"}</td>
               <td className="px-4 py-2 text-right">{departure.totalSeats ?? "—"}</td>
               <td className="px-4 py-2 text-right">{departure.confirmedSeats}</td>

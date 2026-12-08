@@ -10,6 +10,7 @@ import {
 } from "@/features/bookings/booking-http";
 import { createBooking, listCustomerBookings } from "@/features/bookings/booking-service";
 import { isOnlineBookingEnabled } from "@/features/bookings/online-booking";
+import { findSiteTour } from "@/features/bookings/site-tours";
 
 /** Create a booking for the signed-in customer and hold seats for the time set in the published policy. */
 export async function POST(request: Request) {
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
       throw new BookingError("INVALID_REQUEST");
     }
 
-    const { booking, replayed } = await createBooking({ repository, customerId, body });
+    const { booking, replayed } = await createBooking({ repository, customerId, body, findTour: findSiteTour });
     return jsonResponse({ booking: serializeBooking(booking), replayed }, replayed ? 200 : 201);
   } catch (error) {
     return bookingErrorResponse(error);

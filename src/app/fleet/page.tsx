@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { fleetMessages } from "@/i18n/messages/fleet";
-import { getContent, getLanguage } from "@/i18n/server";
+import { getLanguage, getMessages, getSiteContent } from "@/i18n/server";
 import { siteConfig } from "@/config/site";
 import { PageHero } from "@/components/page-hero";
 import { SiteLayout } from "@/components/site-layout";
@@ -11,8 +11,8 @@ const featureIcons = [ShieldCheckIcon, BusIcon, UsersIcon];
 
 export default async function FleetPage() {
   const language = await getLanguage();
-  const m = fleetMessages[language];
-  const { vehicleDetails, vehicleCategoryLabel } = getContent(language);
+  const m = await getMessages(fleetMessages, language);
+  const { vehicleDetails, vehicleCategoryLabel } = await getSiteContent(language);
   return (
     <SiteLayout>
       <PageHero

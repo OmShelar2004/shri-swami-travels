@@ -30,18 +30,18 @@ export async function generateMetadata(): Promise<Metadata> {
 import { LanguageProvider } from "@/context/language-context";
 import { VisualEnhancements } from "@/components/visual-enhancements";
 import { metaMessages } from "@/i18n/messages/meta";
-import { getLanguage, getMessages } from "@/i18n/server";
+import { getLanguage, getMessages, getSiteEdits } from "@/i18n/server";
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Reading the request headers renders every page per request, so Next.js adds the CSP
   // nonce from src/proxy.ts to its scripts. Pre-built pages carry no nonce and the browser
   // would block all of their JavaScript.
   await headers();
-  const language = await getLanguage();
+  const [language, edits] = await Promise.all([getLanguage(), getSiteEdits()]);
   return (
     <html lang={language} className="h-full">
       <body className="min-h-full flex flex-col">
-        <LanguageProvider initialLanguage={language}><VisualEnhancements />{children}</LanguageProvider>
+        <LanguageProvider initialLanguage={language} edits={edits}><VisualEnhancements />{children}</LanguageProvider>
       </body>
     </html>
   );

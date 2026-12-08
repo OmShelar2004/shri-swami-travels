@@ -1,6 +1,7 @@
 import { defineMessages } from "../language";
+import { editable } from "@/i18n/editable";
 
-export const contactMessages = defineMessages<{
+export const contactMessages = editable("contact", defineMessages<{
   metaTitle: string;
   metaDescription: string;
   eyebrow: string;
@@ -71,4 +72,4 @@ export const contactMessages = defineMessages<{
       "तुमचे आवडते पिकअप ठिकाण (मुंबई, पुणे, ठाणे इ.) कळवा.",
     ],
   },
-);
+));

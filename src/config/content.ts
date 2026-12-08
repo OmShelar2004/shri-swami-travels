@@ -579,7 +579,7 @@ export const packages: TourPackage[] = [
  * Tours listed on the Tours page: poster tours first. The others still have their own tour page
  * (the Destinations page links to them) but are not listed.
  */
-const hiddenFromToursPage = new Set(["mumbai-darshan", "goa", "kerala", "tirupati-balaji-darshan", "ashtavinayak-darshan"]);
+export const hiddenFromToursPage: ReadonlySet<string> = new Set(["mumbai-darshan", "goa", "kerala", "tirupati-balaji-darshan", "ashtavinayak-darshan"]);
 const listedPackages = packages.filter((pkg) => !hiddenFromToursPage.has(pkg.slug));
 export const toursPagePackages: TourPackage[] = [
   ...listedPackages.filter((pkg) => pkg.poster),
@@ -587,7 +587,7 @@ export const toursPagePackages: TourPackage[] = [
 ];
 
 /** The curated order used by the immersive destinations experience. */
-const destinationSlideSlugs = [
+export const destinationSlideSlugs = [
   "mahabaleshwar",
   "goa",
   "shimla-kullu-manali",

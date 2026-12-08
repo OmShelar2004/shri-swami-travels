@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
-import { packages } from "@/config/content";
 import { siteConfig } from "@/config/site";
+import { getSiteContent } from "@/i18n/server";
 
 const staticRoutes = [
   { path: "", changeFrequency: "weekly", priority: 1 },
@@ -17,7 +17,8 @@ const staticRoutes = [
   { path: "/payment-policy", changeFrequency: "yearly", priority: 0.3 },
 ] as const;
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { packages } = await getSiteContent("en");
   return [
     ...staticRoutes.map((route) => ({
       url: `${siteConfig.siteUrl}${route.path}`,

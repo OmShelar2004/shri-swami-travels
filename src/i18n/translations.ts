@@ -1,5 +1,6 @@
 // Translations for multilingual support
 import type { Language } from "./language";
+import { editable } from "./editable";
 
 export type { Language };
 
@@ -233,4 +234,4 @@ const mr: Translations = {
   contactBannerCopy: "वैयक्तिक सल्ल्यासाठी आमच्या टीमला कॉल करा.",
 };
 
-export const translations: Record<Language, Translations> = { en, hi, mr };
+export const translations: Record<Language, Translations> = editable("site", { en, hi, mr });

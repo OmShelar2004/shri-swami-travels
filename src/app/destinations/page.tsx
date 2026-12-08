@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DestinationSlider } from "@/components/destination-slider";
 import { SiteLayout } from "@/components/site-layout";
 import { defineMessages } from "@/i18n/language";
-import { getContent, getLanguage, getMessages } from "@/i18n/server";
+import { getLanguage, getMessages, getSiteContent } from "@/i18n/server";
 
 const meta = defineMessages(
   {
@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DestinationsPage() {
-  const { destinationSlides } = getContent(await getLanguage());
+  const { destinationSlides } = await getSiteContent(await getLanguage());
   return (
     <SiteLayout>
       <main>

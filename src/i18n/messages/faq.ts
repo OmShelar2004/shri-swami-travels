@@ -1,8 +1,9 @@
 import { defineMessages } from "../language";
+import { editable } from "@/i18n/editable";
 
 type Faq = { q: string; a: string };
 
-export const faqMessages = defineMessages<{
+export const faqMessages = editable("faq", defineMessages<{
   metaTitle: string;
   metaDescription: string;
   eyebrow: string;
@@ -74,4 +75,4 @@ export const faqMessages = defineMessages<{
     call: (number) => `कॉल करा ${number}`,
     whatsapp: "व्हॉट्सअॅप",
   },
-);
+));

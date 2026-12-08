@@ -1,8 +1,9 @@
 import { defineMessages } from "../language";
+import { editable } from "@/i18n/editable";
 
 type Page = { metaTitle: string; title: string; paragraphs: string[] };
 
-export const legalMessages = defineMessages<{
+export const legalMessages = editable("legal", defineMessages<{
   eyebrow: string;
   copy: string;
   terms: Page;
@@ -126,4 +127,4 @@ export const legalMessages = defineMessages<{
     paymentLink: "पेमेंट धोरण",
     cancellationLink: "रद्दीकरण व परतावा धोरण",
   },
-);
+));

@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
   // cacheComponents / partialPrefetching are intentionally off: they prerender a static
   // shell whose scripts cannot carry the per-request CSP nonce set in src/proxy.ts, so the
   // browser would block all JavaScript. See docs/architecture.md ("Content Security Policy").
+  images: {
+    // Tour photos and posters uploaded in the admin area (Supabase Storage, public bucket site-media).
+    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/site-media/**" }],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

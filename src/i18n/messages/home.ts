@@ -1,8 +1,9 @@
 import { defineMessages } from "../language";
+import { editable } from "@/i18n/editable";
 
 type Card = { title: string; desc: string };
 
-export const homeMessages = defineMessages<{
+export const homeMessages = editable("home", defineMessages<{
   featuredEyebrow: string;
   featuredTitle: string;
   featuredIntro: string;
@@ -112,4 +113,4 @@ export const homeMessages = defineMessages<{
     contactUs: "संपर्क साधा",
     whatsappAria: "व्हॉट्सअॅपवर चॅट करा",
   },
-);
+));

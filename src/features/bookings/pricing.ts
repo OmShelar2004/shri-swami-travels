@@ -10,6 +10,8 @@ import { BookingError } from "./booking-errors";
  * Rounding rule (documented in docs/booking-architecture.md):
  *   advance = ceil(total × advancePercent ÷ 100) to the nearest paisa
  *   balance = total − advance
+ * A customer may choose to pay more than the advance now (but less than the total); then
+ * the amount paid now is their choice and the balance is the rest.
  * so advance + balance always equals the total exactly. The database function
  * `create_customer_booking` applies the identical rule and rejects any mismatch.
  *
@@ -92,8 +94,10 @@ export function calculateBookingQuote(input: {
   departureAt: Date;
   now: Date;
   paymentPlan: PaymentPlan;
+  /** ADVANCE only: the customer chose to pay this much now (at least the advance, less than the total). */
+  payNowPaise?: number;
 }): BookingQuote {
-  const { rule, payment, adults, children, departureAt, now, paymentPlan } = input;
+  const { rule, payment, adults, children, departureAt, now, paymentPlan, payNowPaise } = input;
 
   if (children > 0 && rule.childPricePaise === null) {
     throw new BookingError("PRICING_UNAVAILABLE");
@@ -118,7 +122,11 @@ export function calculateBookingQuote(input: {
   if (!payment.advancePaymentEnabled) throw new BookingError("PAYMENT_PLAN_NOT_AVAILABLE");
   if (!isAdvancePaymentAvailable(departureAt, now, payment)) throw new BookingError("ADVANCE_NOT_AVAILABLE");
 
-  const initialAmountDuePaise = calculateAdvancePaise(totalAmountPaise, payment.advancePaymentPercent);
+  const minimumAdvancePaise = calculateAdvancePaise(totalAmountPaise, payment.advancePaymentPercent);
+  if (payNowPaise !== undefined && (!Number.isSafeInteger(payNowPaise) || payNowPaise < minimumAdvancePaise || payNowPaise >= totalAmountPaise)) {
+    throw new BookingError("INVALID_PAYMENT_AMOUNT");
+  }
+  const initialAmountDuePaise = payNowPaise ?? minimumAdvancePaise;
   return {
     paymentPlan,
     totalAmountPaise,
