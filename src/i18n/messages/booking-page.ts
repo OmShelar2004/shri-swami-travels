@@ -1,8 +1,9 @@
 import { defineMessages } from "../language";
+import { editable } from "@/i18n/editable";
 
 type Step = { title: string; desc: string };
 
-export const bookingPageMessages = defineMessages<{
+export const bookingPageMessages = editable("enquiryPage", defineMessages<{
   badge: string;
   title: string;
   intro: string;
@@ -50,4 +51,4 @@ export const bookingPageMessages = defineMessages<{
       { title: "निश्चिंतपणे प्रवास करा", desc: "वेळेवर पिकअप, स्वच्छ वाहन आणि संपूर्ण प्रवासात समर्पित समन्वय." },
     ],
   },
-);
+));

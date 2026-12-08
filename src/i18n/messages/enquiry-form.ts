@@ -1,6 +1,7 @@
 import { defineMessages } from "../language";
+import { editable } from "@/i18n/editable";
 
-export const enquiryFormMessages = defineMessages(
+export const enquiryFormMessages = editable("enquiryForm", defineMessages(
   {
     nameRequired: "Please enter your full name.",
     phoneInvalid: "Please enter a valid 10-digit mobile number.",
@@ -109,4 +110,4 @@ export const enquiryFormMessages = defineMessages(
     chatWhatsApp: "व्हॉट्सअॅपवर चॅट करा",
     privacy: "आम्ही तुमच्या गोपनीयतेचा आदर करतो. स्पॅम नाही. श्री स्वामी ट्रॅव्हल्सकडून थेट वैयक्तिक मदत.",
   },
-);
+));

@@ -1,6 +1,7 @@
 import { vehicleDetails } from "@/config/content";
 import { getContent } from "@/i18n/content";
 import { defineMessages, type Language } from "@/i18n/language";
+import { editable } from "@/i18n/editable";
 
 export type JourneyStop = {
   id: string;
@@ -21,7 +22,7 @@ export type JourneyStop = {
 
 type StopText = { eyebrow: string; title: string; linkLabel: string; lines?: string[] };
 
-export const journeyMessages = defineMessages(
+export const journeyMessages = editable("journey", defineMessages(
   {
     and: "and",
     tempoTravellers: (seats: string) => `${seats}-seater Tempo Travellers`,
@@ -97,7 +98,7 @@ export const journeyMessages = defineMessages(
       stopsNav: "प्रवासाचे थांबे",
     },
   },
-);
+));
 
 /** "17, 20 and 26" */
 export function joinNumbers(values: number[], and = "and") {
@@ -113,9 +114,10 @@ function seatsIn(category: (typeof vehicleDetails)[number]["category"]) {
     .sort((a, b) => a - b);
 }
 
-export function fleetLines(language: Language = "en") {
-  const m = journeyMessages[language];
-  const { vehicleName } = getContent(language);
+type JourneyText = (typeof journeyMessages)["en"];
+
+export function fleetLines(language: Language = "en", content = getContent(language), m: JourneyText = journeyMessages[language]) {
+  const { vehicleName } = content;
   const cars = vehicleDetails.filter((vehicle) => vehicle.category === "Car / SUV").map((vehicle) => vehicleName(vehicle.name));
   return [
     ...cars,
@@ -127,14 +129,15 @@ export function fleetLines(language: Language = "en") {
 const progress = { welcome: 0.06, glance: 0.165, services: 0.27, tours: 0.375, pilgrimage: 0.48, destinations: 0.585, fleet: 0.69, why: 0.8, plan: 0.97 };
 const hrefs = { welcome: "/about", glance: "/packages", services: "/packages", tours: "/packages", pilgrimage: "/packages", destinations: "/destinations", fleet: "/fleet", why: "/about", plan: "/contact" };
 
-/** The nine hoardings along the ghat road, in the order the coach passes them, in one language. */
-export function buildJourneyStops(language: Language): JourneyStop[] {
-  const m = journeyMessages[language];
-  const content = getContent(language);
-  const packageName = (slug: string) => {
+/**
+ * The nine hoardings along the ghat road, in the order the coach passes them, in one language.
+ * Pass the content and text with admin edits applied; a tour an admin has hidden is left out.
+ */
+export function buildJourneyStops(language: Language, content = getContent(language), m: JourneyText = journeyMessages[language]): JourneyStop[] {
+  const packageName = (slug: string): string[] => {
     const tour = content.packages.find((item) => item.slug === slug);
-    if (!tour) throw new Error(`Journey stop refers to an unknown package: ${slug}`);
-    return slug === "exotic-kashmir" ? (content.destinationSlides.find((slide) => slide.slug === slug)?.name ?? tour.name) : tour.name;
+    if (!tour) return [];
+    return [slug === "exotic-kashmir" ? (content.destinationSlides.find((slide) => slide.slug === slug)?.name ?? tour.name) : tour.name];
   };
   const stop = (id: keyof typeof progress, extra: Partial<JourneyStop> & { lines: string[] }): JourneyStop => {
     const { eyebrow, title, linkLabel } = m.stops[id];
@@ -144,10 +147,10 @@ export function buildJourneyStops(language: Language): JourneyStop[] {
     stop("welcome", { lines: m.stops.welcome.lines ?? [] }),
     stop("glance", { lines: content.siteStats.map((stat) => `${stat.value} ${stat.label.toLowerCase()}`), stats: content.siteStats }),
     stop("services", { lines: content.services.map((service) => service.title), items: content.services.map((service) => ({ title: service.title, text: service.description })) }),
-    stop("tours", { lines: ["mahabaleshwar", "goa", "exotic-kashmir", "kerala", "shimla-kullu-manali"].map(packageName) }),
-    stop("pilgrimage", { lines: [packageName("ashtavinayak-darshan"), packageName("tirupati-balaji-darshan"), m.ayodhyaVaranasi, ...(m.stops.pilgrimage.lines ?? [])] }),
+    stop("tours", { lines: ["mahabaleshwar", "goa", "exotic-kashmir", "kerala", "shimla-kullu-manali"].flatMap(packageName) }),
+    stop("pilgrimage", { lines: [...packageName("ashtavinayak-darshan"), ...packageName("tirupati-balaji-darshan"), m.ayodhyaVaranasi, ...(m.stops.pilgrimage.lines ?? [])] }),
     stop("destinations", { lines: m.stops.destinations.lines ?? [] }),
-    stop("fleet", { lines: fleetLines(language) }),
+    stop("fleet", { lines: fleetLines(language, content, m) }),
     stop("why", { lines: m.stops.why.lines ?? [] }),
     stop("plan", { lines: m.stops.plan.lines ?? [] }),
   ];

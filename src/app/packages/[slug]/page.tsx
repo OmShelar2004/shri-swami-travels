@@ -2,9 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { packages as allPackages } from "@/config/content";
 import { packagesMessages } from "@/i18n/messages/packages";
-import { getContent, getLanguage } from "@/i18n/server";
+import { getLanguage, getMessages, getSiteContent } from "@/i18n/server";
 import { ImageLightbox } from "@/components/motion/image-lightbox";
 import { ItineraryRoute } from "@/components/motion/itinerary-route";
 import { siteConfig } from "@/config/site";
@@ -13,15 +12,11 @@ import { SiteLayout } from "@/components/site-layout";
 import { EnquiryForm } from "@/components/enquiry-form";
 import { PhoneIcon, WhatsAppIcon, CheckCircleIcon, ShieldCheckIcon } from "@/components/icons";
 
-export function generateStaticParams() {
-  return allPackages.map(({ slug }) => ({ slug }));
-}
-
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const language = await getLanguage();
-  const m = packagesMessages[language];
-  const tour = getContent(language).packages.find((item) => item.slug === slug);
+  const m = await getMessages(packagesMessages, language);
+  const tour = (await getSiteContent(language)).packages.find((item) => item.slug === slug);
 
   if (!tour) return {};
 
@@ -44,10 +39,10 @@ export default async function PackageDetailPage({
 }) {
   const { slug } = await params;
   const language = await getLanguage();
-  const m = packagesMessages[language];
-  const { packages, toursPagePackages, vehicleDetails, categoryLabel } = getContent(language);
+  const m = await getMessages(packagesMessages, language);
+  const { packages, toursPagePackages, vehicleDetails, categoryLabel } = await getSiteContent(language);
   const tour = packages.find((item) => item.slug === slug);
-  const englishName = allPackages.find((item) => item.slug === slug)?.name;
+  const englishName = (await getSiteContent("en")).packages.find((item) => item.slug === slug)?.name;
 
   if (!tour) {
     notFound();

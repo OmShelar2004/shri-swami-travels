@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { siteConfig } from "@/config/site";
-import { useLanguage } from "@/context/language-context";
+import { useContent, useLanguage, useMessages } from "@/context/language-context";
 import { activeStopIndex, buildJourneyStops, journeyMessages, journeyStops as englishStops, sectionProgress, type JourneyStop } from "@/features/journey/journey-stops";
 import type { JourneyScene } from "./scene/create-journey-scene";
 import styles from "./ghat-journey.module.css";
@@ -40,8 +40,10 @@ const stopDetails = (stop: JourneyStop) => (stop.items ? stop.items.map((item) =
 
 export function GhatJourney() {
   const { language } = useLanguage();
-  const journeyStops = useMemo(() => buildJourneyStops(language), [language]);
-  const ui = journeyMessages[language].ui;
+  const content = useContent();
+  const text = useMessages(journeyMessages);
+  const journeyStops = useMemo(() => buildJourneyStops(language, content, text), [language, content, text]);
+  const ui = text.ui;
   const sectionRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);

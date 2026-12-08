@@ -1,6 +1,7 @@
 import { defineMessages } from "../language";
+import { editable } from "@/i18n/editable";
 
-export const packagesMessages = defineMessages(
+export const packagesMessages = editable("tours", defineMessages(
   {
     metaTitle: "Tour Packages",
     metaDescription: "Explore domestic tour packages, pilgrimage journeys, hill stations, beaches, and sightseeing with Shri Swami Travels.",
@@ -85,4 +86,4 @@ export const packagesMessages = defineMessages(
     whatsapp: "व्हॉट्सअॅपवर चौकशी करा",
     whatsappText: (name) => `नमस्कार श्री स्वामी ट्रॅव्हल्स, मला ${name} पॅकेजमध्ये रस आहे.`,
   },
-);
+));

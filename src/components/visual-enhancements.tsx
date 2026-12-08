@@ -63,7 +63,8 @@ export function VisualEnhancements() {
             observer?.unobserve(target);
           }
         }),
-        { threshold: 0.08, rootMargin: "0px 0px -36px" },
+        // Threshold 0: a block taller than the screen could never show 8% of itself at once.
+        { threshold: 0, rootMargin: "0px 0px -36px" },
       );
       targets.forEach((target) => observer?.observe(target));
     });

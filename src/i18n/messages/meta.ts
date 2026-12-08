@@ -1,7 +1,8 @@
 import { defineMessages } from "../language";
+import { editable } from "@/i18n/editable";
 
 /** Browser-tab titles and search descriptions not owned by a page's own message file. */
-export const metaMessages = defineMessages(
+export const metaMessages = editable("meta", defineMessages(
   {
     siteTitle: "Shri Swami Travels | Tours, Pilgrimages & Vehicle Rentals",
     siteTemplate: "%s | Shri Swami Travels",
@@ -41,4 +42,4 @@ export const metaMessages = defineMessages(
     notFoundText: "तुम्ही शोधत असलेले पान हलवले गेले आहे किंवा अस्तित्वात नाही.",
     notFoundHome: "मुख्यपृष्ठावर जा →",
   },
-);
+));
