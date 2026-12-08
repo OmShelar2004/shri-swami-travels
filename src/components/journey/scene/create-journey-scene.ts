@@ -37,10 +37,16 @@ type Options = {
 
 /** Sharpest resolution used (2× covers phones and Retina screens without overloading the GPU). */
 const MAX_PIXEL_RATIO = 2;
-/** Lowest resolution a slow device is stepped down to. */
-const MIN_PIXEL_RATIO = 1;
-/** Average frame time above which the resolution is lowered (about 40 frames a second). */
-const SLOW_FRAME_SECONDS = 1 / 40;
+/** Lowest resolution a slow device is stepped down to (never blurrier than the original 1.25×). */
+const MIN_PIXEL_RATIO = 1.25;
+/** Average frame time above which the resolution is lowered (below about 30 frames a second). */
+const SLOW_FRAME_SECONDS = 1 / 30;
+/** Average frame time below which a lowered resolution is raised again (about 50 frames a second). */
+const FAST_FRAME_SECONDS = 1 / 50;
+/** Frames measured per check. */
+const TIMED_FRAMES = 60;
+/** Frames ignored after the coach starts moving: loading and the first scroll are always slow. */
+const WARM_UP_FRAMES = 45;
 
 function shadowTexture() {
   const canvas = document.createElement("canvas");
@@ -65,7 +71,9 @@ export function createJourneyScene({ container, stops, quality, onFrame, onConte
   // coach, trees and hoarding text look blurry, so every device starts at up to 2× with smoothed
   // edges. If the device then cannot keep up, adjustResolution() steps it down.
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  const bestPixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  const lowestPixelRatio = Math.min(bestPixelRatio, MIN_PIXEL_RATIO);
+  let pixelRatio = bestPixelRatio;
   renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -193,21 +201,40 @@ export function createJourneyScene({ container, stops, quality, onFrame, onConte
   let last = 0;
   let needsRender = true;
 
-  // Frame timing while the coach is moving, used to lower the resolution on slow devices.
+  // Frame timing while the coach is moving, used to adapt the resolution to the device.
+  let warmUp = WARM_UP_FRAMES;
   let timedFrames = 0;
   let timedSeconds = 0;
+  let slowChecks = 0;
 
-  /** Steps the resolution down when frames take too long; never steps it back up. */
+  /**
+   * Lowers the resolution only after two slow checks in a row (one slow moment, such as a
+   * hoarding being drawn, is not enough), and raises it again when the device keeps up.
+   */
   function adjustResolution(seconds: number) {
-    if (pixelRatio <= MIN_PIXEL_RATIO) return;
+    if (warmUp > 0) {
+      warmUp -= 1;
+      return;
+    }
     timedFrames += 1;
     timedSeconds += seconds;
-    if (timedFrames < 30) return;
-    const slow = timedSeconds / timedFrames > SLOW_FRAME_SECONDS;
+    if (timedFrames < TIMED_FRAMES) return;
+    const average = timedSeconds / timedFrames;
     timedFrames = 0;
     timedSeconds = 0;
-    if (!slow) return;
-    pixelRatio = Math.max(MIN_PIXEL_RATIO, pixelRatio - 0.25);
+    let next = pixelRatio;
+    if (average > SLOW_FRAME_SECONDS) {
+      slowChecks += 1;
+      if (slowChecks >= 2) {
+        slowChecks = 0;
+        next = Math.max(lowestPixelRatio, pixelRatio - 0.25);
+      }
+    } else {
+      slowChecks = 0;
+      if (average < FAST_FRAME_SECONDS) next = Math.min(bestPixelRatio, pixelRatio + 0.25);
+    }
+    if (next === pixelRatio) return;
+    pixelRatio = next;
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(container.clientWidth || 1, container.clientHeight || 1, false);
   }
