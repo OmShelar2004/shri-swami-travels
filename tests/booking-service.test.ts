@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { BookingError, bookingErrorFromDatabaseMessage } from "@/features/bookings/booking-errors";
-import { createBooking, getCustomerBooking, listCustomerBookings } from "@/features/bookings/booking-service";
+import {
+  createBooking,
+  getCustomerBooking,
+  getCustomerBookingTerms,
+  listCustomerBookings,
+  requestCustomerCancellation,
+} from "@/features/bookings/booking-service";
 import { canTransitionBooking } from "@/features/bookings/booking-status";
 import { InMemoryBookingRepository } from "./support/in-memory-booking-repository";
+import { TEST_POLICY_ID, testPayment, testPolicyDocument } from "./support/policy-fixtures";
 
 const CUSTOMER_A = "aaaaaaaa-0000-4000-8000-000000000001";
 const CUSTOMER_B = "bbbbbbbb-0000-4000-8000-000000000002";
@@ -26,6 +33,8 @@ function request(overrides: Record<string, unknown> = {}) {
       { type: "ADULT", fullName: "Ravi Patil" },
     ],
     idempotencyKey: crypto.randomUUID(),
+    policyVersionId: TEST_POLICY_ID,
+    policyAccepted: true,
     ...overrides,
   };
 }
@@ -46,11 +55,9 @@ function addDeparture(id: string, overrides: Record<string, unknown> = {}) {
       id: "rule-1",
       adultPricePaise: 333_333,
       childPricePaise: 200_000,
-      advancePaymentPercent: 30,
-      fullPaymentWindowDays: 7,
-      holdDurationMinutes: 10,
       updatedAt: "2026-11-30T00:00:00.000Z",
     },
+    policy: { versionId: TEST_POLICY_ID, payment: testPayment },
     ...overrides,
   });
 }
@@ -63,6 +70,7 @@ async function expectBookingError(promise: Promise<unknown>, code: string) {
 beforeEach(() => {
   currentTime = new Date("2026-12-02T06:30:00.000Z");
   repository = new InMemoryBookingRepository(() => currentTime);
+  repository.policyDocuments.set(TEST_POLICY_ID, testPolicyDocument);
   addDeparture(DEPARTURE);
   addDeparture(SMALL_DEPARTURE, { totalSeats: 2 });
 });
@@ -210,5 +218,86 @@ describe("booking lifecycle", () => {
     expect(canTransitionBooking("EXPIRED", "PENDING_PAYMENT")).toBe(false);
     expect(canTransitionBooking("REFUNDED", "CONFIRMED")).toBe(false);
     expect(canTransitionBooking("CONFIRMED", "REFUNDED")).toBe(false);
+  });
+});
+
+describe("booking terms at checkout", () => {
+  it("refuses a booking unless the customer ticked the acceptance box", async () => {
+    await expectBookingError(book(CUSTOMER_A, request({ policyAccepted: false })), "POLICY_NOT_ACCEPTED");
+    expect(repository.createCalls).toHaveLength(0);
+  });
+
+  it("refuses a booking when no policy is published for the date", async () => {
+    addDeparture(DEPARTURE, { policy: null });
+    await expectBookingError(book(CUSTOMER_A, request()), "POLICY_UNAVAILABLE");
+  });
+
+  it("refuses a booking when the terms changed after the customer read them", async () => {
+    await expectBookingError(book(CUSTOMER_A, request({ policyVersionId: crypto.randomUUID() })), "POLICY_CHANGED");
+    expect(repository.createCalls).toHaveLength(0);
+  });
+
+  it("sends the accepted version to the database and saves a copy with the booking", async () => {
+    const { booking } = await book(CUSTOMER_A, request());
+    expect(repository.createCalls[0].quote).toMatchObject({ policyVersionId: TEST_POLICY_ID, policyAccepted: true });
+    const terms = await getCustomerBookingTerms({ repository, customerId: CUSTOMER_A, reference: booking.reference });
+    expect(terms.policy?.policyVersionId).toBe(TEST_POLICY_ID);
+    expect(terms.acceptedAt).toBe(currentTime.toISOString());
+  });
+
+  it("uses the policy's payment rules, so a policy without the advance option refuses it", async () => {
+    addDeparture(DEPARTURE, { policy: { versionId: TEST_POLICY_ID, payment: { ...testPayment, advancePaymentEnabled: false } } });
+    await expectBookingError(book(CUSTOMER_A, request()), "PAYMENT_PLAN_NOT_AVAILABLE");
+  });
+});
+
+describe("customer cancellation requests", () => {
+  async function confirmedBooking(customerId = CUSTOMER_A) {
+    const { booking } = await book(customerId, request({ paymentPlan: "FULL" }));
+    const stored = repository.bookings.find((item) => item.reference === booking.reference)!;
+    stored.status = "CONFIRMED";
+    stored.amountPaidPaise = stored.totalAmountPaise;
+    return booking.reference;
+  }
+
+  it("records a request for the customer's own paid booking", async () => {
+    const reference = await confirmedBooking();
+    const terms = await requestCustomerCancellation({ repository, customerId: CUSTOMER_A, reference, body: { reason: "Family emergency" } });
+    expect(terms.status).toBe("CANCELLATION_REQUESTED");
+    expect(terms.cancellation).toMatchObject({ status: "REQUESTED", initiatedBy: "CUSTOMER" });
+  });
+
+  it("does not let one customer see or cancel another customer's booking", async () => {
+    const reference = await confirmedBooking(CUSTOMER_A);
+    await expectBookingError(getCustomerBookingTerms({ repository, customerId: CUSTOMER_B, reference }), "BOOKING_NOT_FOUND");
+    await expectBookingError(
+      requestCustomerCancellation({ repository, customerId: CUSTOMER_B, reference, body: { reason: "Not mine" } }),
+      "BOOKING_NOT_FOUND",
+    );
+    expect(repository.cancellations.size).toBe(0);
+  });
+
+  it("refuses duplicates, unpaid bookings, signed-out visitors and empty reasons", async () => {
+    const reference = await confirmedBooking();
+    await requestCustomerCancellation({ repository, customerId: CUSTOMER_A, reference, body: { reason: "Plans changed" } });
+    await expectBookingError(
+      requestCustomerCancellation({ repository, customerId: CUSTOMER_A, reference, body: { reason: "Again" } }),
+      "CANCELLATION_ALREADY_REQUESTED",
+    );
+
+    const { booking: unpaid } = await book(CUSTOMER_A, request());
+    await expectBookingError(
+      requestCustomerCancellation({ repository, customerId: CUSTOMER_A, reference: unpaid.reference, body: { reason: "Plans changed" } }),
+      "CANCELLATION_NOT_AVAILABLE",
+    );
+    await expectBookingError(
+      requestCustomerCancellation({ repository, customerId: null, reference, body: { reason: "Plans changed" } }),
+      "UNAUTHENTICATED",
+    );
+    const other = await confirmedBooking();
+    await expectBookingError(
+      requestCustomerCancellation({ repository, customerId: CUSTOMER_A, reference: other, body: { reason: " " } }),
+      "INVALID_REQUEST",
+    );
   });
 });

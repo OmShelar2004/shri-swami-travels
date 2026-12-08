@@ -7,8 +7,20 @@ const bookingErrors = {
   PRICING_UNAVAILABLE: { status: 409, message: "Pricing for this selection is not available yet. Please contact us." },
   ADVANCE_NOT_AVAILABLE: {
     status: 422,
-    message: "Departure is within 7 days, so full payment is required.",
+    message: "This departure is too close for an advance payment, so full payment is required.",
   },
+  PAYMENT_PLAN_NOT_AVAILABLE: { status: 422, message: "This payment option is not available for this departure." },
+  POLICY_UNAVAILABLE: {
+    status: 409,
+    message: "Online booking for this date is not open yet because our booking terms are being finalised. Please send an enquiry or call us.",
+  },
+  POLICY_NOT_ACCEPTED: { status: 422, message: "Please read and accept the booking terms to continue." },
+  POLICY_CHANGED: { status: 409, message: "Our booking terms were just updated. Please review and accept the new terms." },
+  CANCELLATION_NOT_AVAILABLE: {
+    status: 409,
+    message: "This booking cannot be cancelled online. Please call or message us on WhatsApp.",
+  },
+  CANCELLATION_ALREADY_REQUESTED: { status: 409, message: "A cancellation request for this booking is already being handled." },
   INSUFFICIENT_SEATS: { status: 409, message: "Not enough seats are available for this departure." },
   QUOTE_STALE: { status: 409, message: "The price or departure details have just changed. Please review and try again." },
   IDEMPOTENCY_CONFLICT: { status: 409, message: "This booking request was already used. Please start a new booking." },

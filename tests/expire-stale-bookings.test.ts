@@ -7,9 +7,15 @@ type Result = { data: unknown; error: unknown };
 
 /**
  * Minimal stand-in for a Supabase client. Records every rpc() and from(table) call in order,
- * and answers each table read with the result configured for that table.
+ * and answers each table read with the result configured for that table. `rpcResult` answers
+ * the expiry cleanup; other functions answer from `otherRpcs` (empty list by default).
  */
-function fakeClient(log: string[], tables: Record<string, Result>, rpcResult: Result | Error = { data: 0, error: null }) {
+function fakeClient(
+  log: string[],
+  tables: Record<string, Result>,
+  rpcResult: Result | Error = { data: 0, error: null },
+  otherRpcs: Record<string, Result> = {},
+) {
   const query = (result: Result) => {
     const builder: Record<string, unknown> = {};
     for (const method of ["select", "eq", "is", "gt", "lte", "or", "in", "order", "limit"]) builder[method] = () => builder;
@@ -21,6 +27,7 @@ function fakeClient(log: string[], tables: Record<string, Result>, rpcResult: Re
   return {
     rpc: vi.fn(async (name: string) => {
       log.push(`rpc:${name}`);
+      if (name !== "expire_stale_bookings") return otherRpcs[name] ?? { data: [], error: null };
       if (rpcResult instanceof Error) throw rpcResult;
       return rpcResult;
     }),
@@ -39,7 +46,7 @@ const departureTables = {
   },
   departure_inventory: { data: [{ departure_id: "d1", total_seats: 20, held_seats: 0, confirmed_seats: 0 }], error: null },
   package_pricing_rules: {
-    data: [{ departure_id: null, adult_price_paise: 500_000, child_price_paise: null, advance_payment_percent: 30, full_payment_window_days: 7 }],
+    data: [{ departure_id: null, adult_price_paise: 500_000, child_price_paise: null }],
     error: null,
   },
 };
@@ -50,7 +57,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("expired seat holds are released before showing data", () => {
   it("runs the cleanup before reading seats left", async () => {
     const log: string[] = [];
-    const departures = await listOpenDepartures(fakeClient(log, departureTables), "mahabaleshwar", now);
+    const { departures } = await listOpenDepartures(fakeClient(log, departureTables), "mahabaleshwar", now);
     expect(departures[0].seatsAvailable).toBe(20);
     expect(log.indexOf("rpc:expire_stale_bookings")).toBeGreaterThan(-1);
     expect(log.indexOf("rpc:expire_stale_bookings")).toBeLessThan(log.indexOf("from:departure_inventory"));
@@ -59,14 +66,14 @@ describe("expired seat holds are released before showing data", () => {
   it("skips the cleanup for an unknown or unpublished package", async () => {
     const log: string[] = [];
     const result = await listOpenDepartures(fakeClient(log, { tour_packages: { data: null, error: null } }), "nope", now);
-    expect(result).toEqual([]);
+    expect(result).toEqual({ departures: [], policies: {} });
     expect(log).not.toContain("rpc:expire_stale_bookings");
   });
 
   it("still shows departures when the cleanup fails", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     for (const failure of [{ data: null, error: { message: "boom" } }, new Error("network down")]) {
-      const departures = await listOpenDepartures(fakeClient([], departureTables, failure), "mahabaleshwar", now);
+      const { departures } = await listOpenDepartures(fakeClient([], departureTables, failure), "mahabaleshwar", now);
       expect(departures).toHaveLength(1);
     }
     expect(warn).toHaveBeenCalledTimes(2);

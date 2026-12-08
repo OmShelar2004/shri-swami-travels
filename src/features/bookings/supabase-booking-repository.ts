@@ -1,6 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BookingError, bookingErrorFromDatabaseMessage } from "./booking-errors";
-import type { BookingRepository, CustomerBooking, DepartureForBooking } from "./booking-service";
+import type { PolicyDocument } from "@/features/policies/policy-model";
+import {
+  CANCELLABLE_STATUSES,
+  type BookingRepository,
+  type CustomerBooking,
+  type CustomerBookingTerms,
+  type DepartureForBooking,
+} from "./booking-service";
 import { expireStaleBookings } from "./expire-stale-bookings";
 import type { BookingPaymentStatus, BookingStatus } from "./booking-status";
 import type { PaymentPlan } from "./pricing";
@@ -72,6 +79,20 @@ function toCustomerBooking(row: BookingRow): CustomerBooking {
   };
 }
 
+type One<T> = T | T[] | null;
+const one = <T,>(value: One<T>): T | null => (Array.isArray(value) ? value[0] ?? null : value);
+
+type TermsRow = {
+  booking_code: string;
+  status: BookingStatus;
+  booking_policy_snapshots: One<{ policy_document: PolicyDocument; accepted_at: string }>;
+  cancellation_requests: {
+    status: string; initiated_by: "CUSTOMER" | "COMPANY"; request_received_at: string | null; created_at: string;
+    calculation: { explanation?: string } | null; requires_manual_review: boolean | null;
+    proposed_refund_amount_paise: number | null; approved_refund_amount_paise: number | null;
+  }[] | null;
+};
+
 /**
  * Server-only. Never import into client components.
  *
@@ -112,7 +133,7 @@ export function createSupabaseBookingRepository(clients: {
       const nowIso = new Date().toISOString();
       const { data: rules, error: rulesError } = await admin
         .from("package_pricing_rules")
-        .select("id, departure_id, adult_price_paise, child_price_paise, advance_payment_percent, full_payment_window_days, hold_duration_minutes, updated_at")
+        .select("id, departure_id, adult_price_paise, child_price_paise, updated_at")
         .eq("package_id", departure.package_id)
         .eq("is_active", true)
         .lte("valid_from", nowIso)
@@ -124,6 +145,13 @@ export function createSupabaseBookingRepository(clients: {
       const rule = rules?.find((candidate) => candidate.departure_id === departure.id)
         ?? rules?.find((candidate) => candidate.departure_id === null)
         ?? null;
+
+      const { data: policies, error: policyError } = await admin.rpc("resolve_policy_version", {
+        p_package_id: null,
+        p_departure_id: departure.id,
+      });
+      if (policyError) throw new BookingError("UNAVAILABLE");
+      const policy = one(policies as One<{ policy_version_id: string; document: PolicyDocument }>);
 
       return {
         departureId: departure.id,
@@ -138,11 +166,9 @@ export function createSupabaseBookingRepository(clients: {
           id: rule.id,
           adultPricePaise: Number(rule.adult_price_paise),
           childPricePaise: rule.child_price_paise === null ? null : Number(rule.child_price_paise),
-          advancePaymentPercent: rule.advance_payment_percent,
-          fullPaymentWindowDays: rule.full_payment_window_days,
-          holdDurationMinutes: rule.hold_duration_minutes,
           updatedAt: rule.updated_at,
         },
+        policy: policy ? { versionId: policy.policy_version_id, payment: policy.document.payment } : null,
       };
     },
 
@@ -187,6 +213,45 @@ export function createSupabaseBookingRepository(clients: {
         .maybeSingle();
       if (error) throw new BookingError("UNAVAILABLE");
       return data ? toCustomerBooking(data as unknown as BookingRow) : null;
+    },
+
+    async findCustomerBookingTerms(customerId, reference): Promise<CustomerBookingTerms | null> {
+      await expireStaleBookings(admin);
+      const { data, error } = await customer
+        .from("bookings")
+        .select("booking_code, status, booking_policy_snapshots(policy_document, accepted_at), "
+          + "cancellation_requests(status, initiated_by, request_received_at, created_at, calculation, requires_manual_review, "
+          + "proposed_refund_amount_paise, approved_refund_amount_paise)")
+        .eq("customer_id", customerId)
+        .eq("booking_code", reference)
+        .maybeSingle();
+      if (error) throw new BookingError("UNAVAILABLE");
+      if (!data) return null;
+      const row = data as unknown as TermsRow;
+      const snapshot = one(row.booking_policy_snapshots);
+      const latest = [...(row.cancellation_requests ?? [])]
+        .sort((a, b) => (b.request_received_at ?? b.created_at).localeCompare(a.request_received_at ?? a.created_at))[0];
+      return {
+        reference: row.booking_code,
+        status: row.status,
+        policy: snapshot?.policy_document ?? null,
+        acceptedAt: snapshot?.accepted_at ?? null,
+        cancellation: latest ? {
+          status: latest.status,
+          initiatedBy: latest.initiated_by,
+          receivedAt: latest.request_received_at ?? latest.created_at,
+          explanation: latest.calculation?.explanation ?? null,
+          requiresManualReview: Boolean(latest.requires_manual_review),
+          proposedRefundPaise: latest.proposed_refund_amount_paise === null ? null : Number(latest.proposed_refund_amount_paise),
+          approvedRefundPaise: latest.approved_refund_amount_paise === null ? null : Number(latest.approved_refund_amount_paise),
+        } : null,
+        canRequestCancellation: CANCELLABLE_STATUSES.includes(row.status),
+      };
+    },
+
+    async requestCancellation(reference, reason) {
+      const { error } = await customer.rpc("request_booking_cancellation", { p_booking_code: reference, p_reason: reason });
+      if (error) throw bookingErrorFromDatabaseMessage(error.message);
     },
   };
 }

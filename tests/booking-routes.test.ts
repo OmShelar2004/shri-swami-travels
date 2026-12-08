@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InMemoryBookingRepository } from "./support/in-memory-booking-repository";
+import { TEST_POLICY_ID, testPayment, testPolicyDocument } from "./support/policy-fixtures";
 
 const context = vi.hoisted(() => ({ customerId: null as string | null, repository: null as unknown }));
 vi.mock("@/features/bookings/booking-context", () => ({
@@ -8,6 +9,8 @@ vi.mock("@/features/bookings/booking-context", () => ({
 
 import { GET as getBooking } from "@/app/api/bookings/[reference]/route";
 import { GET as listBookings, POST as createBookingRoute } from "@/app/api/bookings/route";
+import { POST as requestCancellationRoute } from "@/app/api/bookings/[reference]/cancellation/route";
+import { GET as getTerms } from "@/app/api/bookings/[reference]/terms/route";
 
 const CUSTOMER_A = "aaaaaaaa-0000-4000-8000-000000000001";
 const CUSTOMER_B = "bbbbbbbb-0000-4000-8000-000000000002";
@@ -30,6 +33,8 @@ const body = {
   adults: 1,
   travellers: [{ type: "ADULT", fullName: "Asha Patil" }],
   idempotencyKey: "00000000-0000-4000-8000-000000000001",
+  policyVersionId: TEST_POLICY_ID,
+  policyAccepted: true,
   totalAmountPaise: 1,
 };
 
@@ -47,8 +52,10 @@ beforeEach(() => {
     packageUpdatedAt: "2026-11-30T00:00:00.000Z",
     packageTitle: "Test package",
     totalSeats: 10,
-    pricingRule: { id: "rule-1", adultPricePaise: 500_000, childPricePaise: null, advancePaymentPercent: 30, fullPaymentWindowDays: 7, holdDurationMinutes: 10, updatedAt: "2026-11-30T00:00:00.000Z" },
+    pricingRule: { id: "rule-1", adultPricePaise: 500_000, childPricePaise: null, updatedAt: "2026-11-30T00:00:00.000Z" },
+    policy: { versionId: TEST_POLICY_ID, payment: testPayment },
   });
+  repository.policyDocuments.set(TEST_POLICY_ID, testPolicyDocument);
   context.repository = repository;
   context.customerId = null;
 });
@@ -115,5 +122,52 @@ describe("/api/bookings", () => {
     context.customerId = null;
     const anonymous = await getBooking(new Request("http://localhost:3000"), { params: Promise.resolve({ reference }) });
     expect(anonymous.status).toBe(401);
+  });
+});
+
+describe("/api/bookings/[reference]/terms and /cancellation", () => {
+  function cancelRequest(reference: string, payload: unknown, headers: Record<string, string> = {}) {
+    return new Request(`http://localhost:3000/api/bookings/${reference}/cancellation`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: "http://localhost:3000", ...headers },
+      body: JSON.stringify(payload),
+    });
+  }
+  const params = (reference: string) => ({ params: Promise.resolve({ reference }) });
+
+  async function paidBooking() {
+    context.customerId = CUSTOMER_A;
+    const created = await (await createBookingRoute(postRequest(body))).json();
+    const repository = context.repository as InMemoryBookingRepository;
+    repository.bookings[0].status = "CONFIRMED";
+    return created.booking.reference as string;
+  }
+
+  it("shows the customer the terms they accepted, and nobody else", async () => {
+    const reference = await paidBooking();
+    const response = await getTerms(new Request("http://localhost"), params(reference));
+    expect(response.status).toBe(200);
+    const json = await response.json();
+    expect(json.terms).toMatchObject({ status: "confirmed", canRequestCancellation: true, policy: { policyVersionId: TEST_POLICY_ID } });
+
+    context.customerId = CUSTOMER_B;
+    expect((await getTerms(new Request("http://localhost"), params(reference))).status).toBe(404);
+  });
+
+  it("records a cancellation request for the signed-in owner of the booking", async () => {
+    const reference = await paidBooking();
+    const response = await requestCancellationRoute(cancelRequest(reference, { reason: "Family emergency" }), params(reference));
+    expect(response.status).toBe(201);
+    expect((await response.json()).terms).toMatchObject({ status: "cancellation_requested", cancellation: { status: "REQUESTED" } });
+  });
+
+  it("rejects cross-site, signed-out and other customers' requests", async () => {
+    const reference = await paidBooking();
+    expect((await requestCancellationRoute(cancelRequest(reference, { reason: "x y z" }, { origin: "https://evil.example" }), params(reference))).status).toBe(403);
+    context.customerId = null;
+    expect((await requestCancellationRoute(cancelRequest(reference, { reason: "x y z" }), params(reference))).status).toBe(401);
+    context.customerId = CUSTOMER_B;
+    expect((await requestCancellationRoute(cancelRequest(reference, { reason: "x y z" }), params(reference))).status).toBe(404);
+    expect((context.repository as InMemoryBookingRepository).cancellations.size).toBe(0);
   });
 });

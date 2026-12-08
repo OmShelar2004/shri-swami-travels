@@ -13,6 +13,8 @@ const validRequest = {
     { type: "ADULT", fullName: "Ravi Patil" },
   ],
   idempotencyKey: "00000000-0000-4000-8000-000000000001",
+  policyVersionId: "cccccccc-0000-4000-8000-000000000001",
+  policyAccepted: true,
 };
 
 describe("bookingRequestSchema", () => {
@@ -27,6 +29,12 @@ describe("bookingRequestSchema", () => {
   it("rejects traveller details that do not match the seat counts", () => {
     expect(() => bookingRequestSchema.parse({ ...validRequest, adults: 3 })).toThrow();
     expect(() => bookingRequestSchema.parse({ ...validRequest, children: 1 })).toThrow();
+  });
+
+  it("requires the policy version shown at checkout and the acceptance flag", () => {
+    expect(() => bookingRequestSchema.parse({ ...validRequest, policyVersionId: undefined })).toThrow();
+    expect(() => bookingRequestSchema.parse({ ...validRequest, policyVersionId: "v1" })).toThrow();
+    expect(() => bookingRequestSchema.parse({ ...validRequest, policyAccepted: "yes" })).toThrow();
   });
 
   it("rejects an unknown payment plan", () => {

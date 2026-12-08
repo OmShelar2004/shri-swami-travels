@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { packages } from "@/config/content";
 import type { PublicDeparture } from "@/features/bookings/departure-availability";
+import type { PolicyDocument } from "@/features/policies/policy-model";
+import { PolicyTerms } from "@/features/policies/policy-terms";
 import { formatInr, formatIstDate, formatIstDateTime } from "@/features/bookings/format";
 import { calculateAdvancePaise } from "@/features/bookings/pricing";
 
@@ -21,6 +23,13 @@ type CreatedBooking = {
   holdExpiresAt: string | null;
 };
 
+function choosePlan(departure: PublicDeparture | null, wanted: "FULL" | "ADVANCE"): "FULL" | "ADVANCE" {
+  if (!departure) return "FULL";
+  if (wanted === "ADVANCE" && departure.advanceAvailable) return "ADVANCE";
+  if (departure.fullPaymentAvailable) return "FULL";
+  return departure.advanceAvailable ? "ADVANCE" : "FULL";
+}
+
 function resize(list: Traveller[], length: number) {
   return Array.from({ length }, (_, index) => list[index] ?? { fullName: "", age: "" });
 }
@@ -28,6 +37,11 @@ function resize(list: Traveller[], length: number) {
 export function OnlineBookingForm() {
   const [packageSlug, setPackageSlug] = useState("");
   const [departures, setDepartures] = useState<PublicDeparture[] | null>(null);
+  const [policies, setPolicies] = useState<Record<string, PolicyDocument>>({});
+  // Reloads the departures (and their terms) after the server reports the terms changed.
+  const [reloadCount, setReloadCount] = useState(0);
+  // Acceptance belongs to one policy version: picking a date with other terms un-ticks it.
+  const [acceptedVersionId, setAcceptedVersionId] = useState("");
   const [departureId, setDepartureId] = useState("");
   const [session, setSession] = useState<{ signedIn: boolean; email?: string | null } | null>(null);
   const [fullName, setFullName] = useState("");
@@ -62,31 +76,40 @@ export function OnlineBookingForm() {
     let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reset while the new package loads
     setDepartures(null);
-    setDepartureId("");
     fetch(`/api/departures?package=${encodeURIComponent(packageSlug)}`, { cache: "no-store" })
       .then((response) => response.json())
-      .then((json) => !cancelled && setDepartures(json.departures ?? []))
+      .then((json) => {
+        if (cancelled) return;
+        setDepartures(json.departures ?? []);
+        setPolicies(json.policies ?? {});
+      })
       .catch(() => !cancelled && setDepartures([]));
     return () => {
       cancelled = true;
     };
-  }, [packageSlug]);
+  }, [packageSlug, reloadCount]);
 
   const departure = departures?.find((item) => item.departureId === departureId) ?? null;
   const seatCount = adults.length + children.length;
-  const effectivePlan = departure?.advanceAvailable ? paymentPlan : "FULL";
+  const policy = departure?.policyVersionId ? policies[departure.policyVersionId] ?? null : null;
+  const effectivePlan = choosePlan(departure, paymentPlan);
+  const planAvailable = effectivePlan === "ADVANCE" ? Boolean(departure?.advanceAvailable) : Boolean(departure?.fullPaymentAvailable);
+  const accepted = Boolean(policy) && acceptedVersionId === policy?.policyVersionId;
 
   const estimate = useMemo(() => {
     if (!departure) return null;
     if (children.length > 0 && departure.childPricePaise === null) return { error: "Child pricing is not available for this departure. Please contact us." };
     const total = adults.length * departure.adultPricePaise + children.length * (departure.childPricePaise ?? 0);
-    const dueNow = effectivePlan === "ADVANCE" ? calculateAdvancePaise(total, departure.advancePaymentPercent) : total;
+    const dueNow = effectivePlan === "ADVANCE" && departure.advancePaymentPercent !== null
+      ? calculateAdvancePaise(total, departure.advancePaymentPercent)
+      : total;
     return { total, dueNow, balance: total - dueNow };
   }, [departure, adults.length, children.length, effectivePlan]);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!departure) return setError("Please choose a departure date.");
+    if (!policy || !accepted) return setError("Please read and accept the booking terms to continue.");
     setSubmitting(true);
     setError("");
     const requestKey = idempotencyKey || crypto.randomUUID();
@@ -111,6 +134,8 @@ export function OnlineBookingForm() {
           pickupLocation: pickupLocation || undefined,
           specialRequirements: specialRequirements || undefined,
           idempotencyKey: requestKey,
+          policyVersionId: policy.policyVersionId,
+          policyAccepted: accepted,
         }),
       });
       const json = await response.json();
@@ -121,6 +146,12 @@ export function OnlineBookingForm() {
       if (!response.ok) {
         // Nothing was saved for these errors, except a conflict, which needs a fresh request key.
         if (json.error?.code === "IDEMPOTENCY_CONFLICT" || json.error?.code === "SEAT_HOLD_EXPIRED") setIdempotencyKey("");
+        if (json.error?.code === "POLICY_CHANGED" || json.error?.code === "POLICY_UNAVAILABLE") {
+          // Show the terms now in force; the customer must read and accept them again.
+          setAcceptedVersionId("");
+          setIdempotencyKey("");
+          setReloadCount((count) => count + 1);
+        }
         return setError(json.error?.message ?? "Booking failed. Please try again.");
       }
       setCreated(json.booking);
@@ -149,7 +180,7 @@ export function OnlineBookingForm() {
     <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <div>
         <label htmlFor="package" className={labelClass}>Tour package</label>
-        <select id="package" required value={packageSlug} onChange={(event) => setPackageSlug(event.target.value)} className={inputClass}>
+        <select id="package" required value={packageSlug} onChange={(event) => { setPackageSlug(event.target.value); setDepartureId(""); }} className={inputClass}>
           <option value="">Choose a package</option>
           {packages.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
         </select>
@@ -176,13 +207,20 @@ export function OnlineBookingForm() {
         </fieldset>
       )}
 
-      {departure && session && !session.signedIn && (
+      {departure && !departure.policyVersionId && (
+        <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          Online booking for this date is not open yet because our booking terms are being finalised.{" "}
+          <Link href="/booking" className="font-bold underline">Send an enquiry</Link> or call us and we will book it for you.
+        </div>
+      )}
+
+      {departure?.policyVersionId && policy && session && !session.signedIn && (
         <div className="rounded-xl bg-blue-50 p-4 text-sm text-slate-800">
           Please sign in to book. <Link href={`/login?next=${encodeURIComponent(`/book?package=${packageSlug}`)}`} className="font-bold text-blue-950 underline">Sign in with email</Link>
         </div>
       )}
 
-      {departure && session?.signedIn && (
+      {departure?.policyVersionId && policy && session?.signedIn && (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -245,17 +283,23 @@ export function OnlineBookingForm() {
           <fieldset>
             <legend className={labelClass}>Payment</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              <label className="flex items-center gap-3 rounded-lg border border-slate-300 px-4 py-3 text-sm">
-                <input type="radio" name="plan" checked={effectivePlan === "FULL"} onChange={() => setPaymentPlan("FULL")} /> Pay in full
+              <label className={`flex items-center gap-3 rounded-lg border border-slate-300 px-4 py-3 text-sm ${departure.fullPaymentAvailable ? "" : "opacity-50"}`}>
+                <input type="radio" name="plan" disabled={!departure.fullPaymentAvailable} checked={effectivePlan === "FULL"} onChange={() => setPaymentPlan("FULL")} /> Pay in full
               </label>
-              <label className={`flex items-center gap-3 rounded-lg border border-slate-300 px-4 py-3 text-sm ${departure.advanceAvailable ? "" : "opacity-50"}`}>
-                <input type="radio" name="plan" disabled={!departure.advanceAvailable} checked={effectivePlan === "ADVANCE"} onChange={() => setPaymentPlan("ADVANCE")} /> Pay {departure.advancePaymentPercent}% now
-              </label>
+              {policy.payment.advancePaymentEnabled && (
+                <label className={`flex items-center gap-3 rounded-lg border border-slate-300 px-4 py-3 text-sm ${departure.advanceAvailable ? "" : "opacity-50"}`}>
+                  <input type="radio" name="plan" disabled={!departure.advanceAvailable} checked={effectivePlan === "ADVANCE"} onChange={() => setPaymentPlan("ADVANCE")} /> Pay {departure.advancePaymentPercent}% now
+                </label>
+              )}
             </div>
             <p className="mt-2 text-xs text-slate-600">
-              {departure.advanceAvailable
+              {!departure.advanceAvailable && !departure.fullPaymentAvailable
+                ? "Online booking is closed for this date. Please call or WhatsApp us to book."
+                : departure.advanceAvailable
                 ? `With the advance option, the balance is due by ${formatIstDateTime(departure.balanceDueAt)}.`
-                : "This departure is within 7 days, so full payment is required."}
+                : policy.payment.advancePaymentEnabled
+                  ? `This departure is within ${policy.payment.fullPaymentRequiredWithinDays} days, so full payment is required.`
+                  : "Full payment is required for this departure."}
             </p>
           </fieldset>
 
@@ -272,9 +316,30 @@ export function OnlineBookingForm() {
             </div>
           )}
 
+          <section aria-labelledby="booking-terms-heading" className="space-y-3 rounded-xl border border-slate-200 p-4 text-sm">
+            <h2 id="booking-terms-heading" className="font-bold text-blue-950">Booking terms</h2>
+            <ul className="list-disc space-y-1 pl-5 text-slate-700">
+              {policy.payment.advancePaymentEnabled && (
+                <li>Advance option: {policy.payment.advancePaymentPercent}% now, the rest {policy.payment.balanceDueDaysBeforeDeparture} days before departure.</li>
+              )}
+              <li>Unpaid seats are held for {policy.payment.holdDurationMinutes} minutes, then released.</li>
+              <li>If you cancel, any refund depends on how many days before departure you ask, and is checked by our team.</li>
+              <li>If we cancel your trip, you can choose a full refund of what you paid.</li>
+            </ul>
+            <details className="rounded-lg bg-slate-50 p-3">
+              <summary className="cursor-pointer font-semibold text-blue-950">Read the full payment, cancellation and refund terms</summary>
+              <div className="mt-3"><PolicyTerms policy={policy} headingLevel={3} /></div>
+            </details>
+            <label className="flex items-start gap-3 font-semibold text-slate-900">
+              <input type="checkbox" className="mt-1" checked={accepted} required
+                onChange={(event) => setAcceptedVersionId(event.target.checked ? policy.policyVersionId : "")} />
+              <span>I have read and accept the booking terms, including the cancellation and refund terms (version {policy.versionNumber}).</span>
+            </label>
+          </section>
+
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-          <button type="submit" disabled={submitting || seatCount > departure.seatsAvailable} className="w-full rounded-lg bg-amber-400 px-5 py-3 text-sm font-bold text-blue-950 shadow-sm transition hover:bg-amber-300 disabled:opacity-60">
-            {submitting ? "Holding your seats…" : "Book and hold seats for 10 minutes"}
+          <button type="submit" disabled={submitting || !accepted || !planAvailable || seatCount > departure.seatsAvailable} className="w-full rounded-lg bg-amber-400 px-5 py-3 text-sm font-bold text-blue-950 shadow-sm transition hover:bg-amber-300 disabled:opacity-60">
+            {submitting ? "Holding your seats…" : `Book and hold seats for ${policy.payment.holdDurationMinutes} minutes`}
           </button>
         </>
       )}

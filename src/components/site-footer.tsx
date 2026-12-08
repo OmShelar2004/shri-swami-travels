@@ -68,6 +68,9 @@ export function SiteFooter() {
             <Link href="/cancellation-policy" className="transition hover:text-white hover:underline">
               {t.footer.cancellation}
             </Link>
+            <Link href="/payment-policy" className="transition hover:text-white hover:underline">
+              {t.footer.paymentPolicy}
+            </Link>
           </div>
         </div>
 
