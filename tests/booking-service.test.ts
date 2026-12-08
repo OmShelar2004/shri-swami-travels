@@ -301,3 +301,68 @@ describe("customer cancellation requests", () => {
     );
   });
 });
+
+describe("booking on the customer's own date", () => {
+  const TOUR = { slug: "goa", title: "Goa", destination: "Goa", summary: "Beaches and forts." };
+  const findTour = (slug: string) => (slug === "goa" ? TOUR : null);
+
+  beforeEach(() => {
+    repository.tourSettings.set("goa", {
+      slug: "goa",
+      isEnabled: true,
+      adultPricePaise: 1_000_000,
+      childPricePaise: 500_000,
+      minNoticeDays: 3,
+      maxTravellers: 4,
+      updatedAt: "2026-12-01T00:00:00.000Z",
+      policy: { versionId: TEST_POLICY_ID, payment: testPayment },
+    });
+  });
+
+  const ownDate = (overrides: Record<string, unknown> = {}) =>
+    request({ departureId: undefined, packageSlug: "goa", travelDate: "2027-01-20", ...overrides });
+  const bookOwnDate = (body: unknown) => createBooking({ repository, customerId: CUSTOMER_A, body, now: currentTime, findTour });
+
+  it("prices the booking from the admin's tour price, on the chosen date", async () => {
+    const { booking } = await bookOwnDate(ownDate({ paymentPlan: "FULL" }));
+    expect(booking.totalAmountPaise).toBe(2_000_000);
+    expect(booking.initialAmountDuePaise).toBe(2_000_000);
+    expect(repository.dateCalls[0]).toMatchObject({ travelDate: "2027-01-20", tour: TOUR, quote: { settingsUpdatedAt: "2026-12-01T00:00:00.000Z" } });
+  });
+
+  it("lets the customer pay any amount from the advance up to (not including) the total", async () => {
+    const advance = await bookOwnDate(ownDate());
+    expect(advance.booking.initialAmountDuePaise).toBe(600_000);
+    const custom = await bookOwnDate(ownDate({ payNowPaise: 1_500_000 }));
+    expect(custom.booking.initialAmountDuePaise).toBe(1_500_000);
+    expect(custom.booking.balanceAmountDuePaise).toBe(500_000);
+    await expectBookingError(bookOwnDate(ownDate({ payNowPaise: 100_000 })), "INVALID_PAYMENT_AMOUNT");
+    await expectBookingError(bookOwnDate(ownDate({ payNowPaise: 2_000_000 })), "INVALID_PAYMENT_AMOUNT");
+    await expectBookingError(bookOwnDate(ownDate({ paymentPlan: "FULL", payNowPaise: 1_500_000 })), "INVALID_REQUEST");
+  });
+
+  it("needs the admin's notice period, a date within a year and no more travellers than allowed", async () => {
+    // Today in India is 2026-12-02; 3 days' notice means 2026-12-05 is the first date.
+    await expectBookingError(bookOwnDate(ownDate({ travelDate: "2026-12-04", paymentPlan: "FULL" })), "INVALID_TRAVEL_DATE");
+    await expect(bookOwnDate(ownDate({ travelDate: "2026-12-05", paymentPlan: "FULL" }))).resolves.toBeTruthy();
+    await expectBookingError(bookOwnDate(ownDate({ travelDate: "2028-01-01" })), "INVALID_TRAVEL_DATE");
+    const five = Array.from({ length: 5 }, (_, index) => ({ type: "ADULT", fullName: `Adult ${index + 1}` }));
+    await expectBookingError(bookOwnDate(ownDate({ adults: 5, travellers: five })), "TOO_MANY_TRAVELLERS");
+  });
+
+  it("refuses tours without an online price, hidden tours and a group date mixed with an own date", async () => {
+    repository.tourSettings.get("goa")!.isEnabled = false;
+    await expectBookingError(bookOwnDate(ownDate()), "PRICING_UNAVAILABLE");
+    await expectBookingError(bookOwnDate(ownDate({ packageSlug: "hidden-tour" })), "DEPARTURE_NOT_FOUND");
+    await expectBookingError(bookOwnDate(ownDate({ departureId: DEPARTURE })), "INVALID_REQUEST");
+    await expectBookingError(bookOwnDate(ownDate({ travelDate: undefined })), "INVALID_REQUEST");
+  });
+
+  it("returns the same booking for a repeated request", async () => {
+    const body = ownDate();
+    const first = await bookOwnDate(body);
+    const again = await bookOwnDate(body);
+    expect(again.replayed).toBe(true);
+    expect(again.booking.reference).toBe(first.booking.reference);
+  });
+});

@@ -107,3 +107,19 @@ export function describeTourIssue(issue: { path: PropertyKey[]; code: string; me
     : "please check this";
   return `${parts.join(", ") || "Tour"}: ${problem}.`;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Online booking price for a tour (whole rupees in the form, paise in the database).
+
+const rupees = (max: number) => z.number().int().min(1).max(max);
+
+export const bookingPriceSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).min(2).max(80),
+  isEnabled: z.boolean(),
+  adultPriceRupees: rupees(1_000_000),
+  /** Empty means children cannot be booked online for this tour. */
+  childPriceRupees: z.number().int().min(0).max(1_000_000).nullable(),
+  minNoticeDays: z.number().int().min(0).max(60),
+  maxTravellers: z.number().int().min(1).max(40),
+});
+export type BookingPriceInput = z.infer<typeof bookingPriceSchema>;

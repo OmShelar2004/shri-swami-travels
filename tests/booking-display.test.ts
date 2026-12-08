@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { toPublicDepartures } from "@/features/bookings/departure-availability";
+import { toPublicDepartures, toPublicOwnDate } from "@/features/bookings/departure-availability";
+import { addDays, indiaToday, travelDateStart } from "@/features/bookings/travel-date";
 import { formatInr, formatIstDateTime } from "@/features/bookings/format";
 import { TEST_POLICY_ID, testPolicyDocument } from "./support/policy-fixtures";
 
@@ -84,5 +85,34 @@ describe("toPublicDepartures", () => {
     expect(result).toMatchObject({
       policyVersionId: null, fullPaymentAvailable: false, advanceAvailable: false, advancePaymentPercent: null, balanceDueAt: null,
     });
+  });
+});
+
+describe("choose your own date", () => {
+  const settings = { adult_price_paise: 1_000_000, child_price_paise: null, min_notice_days: 3, max_travellers: 8 };
+
+  it("offers dates from the notice period up to a year ahead, with the policy's payment options", () => {
+    const option = toPublicOwnDate({ settings, policy: { policy_version_id: TEST_POLICY_ID, document: testPolicyDocument }, today: "2026-12-30" });
+    expect(option).toMatchObject({
+      adultPricePaise: 1_000_000,
+      childPricePaise: null,
+      maxTravellers: 8,
+      earliestDate: "2027-01-02",
+      latestDate: "2027-12-30",
+      policyVersionId: TEST_POLICY_ID,
+      advanceEnabled: true,
+      advancePaymentPercent: 30,
+    });
+  });
+
+  it("is missing without an admin price, and not bookable without published terms", () => {
+    expect(toPublicOwnDate({ settings: null, policy: null, today: "2026-12-30" })).toBeNull();
+    expect(toPublicOwnDate({ settings, policy: null, today: "2026-12-30" })).toMatchObject({ policyVersionId: null, fullPaymentAvailable: false });
+  });
+
+  it("works in India time", () => {
+    expect(indiaToday(new Date("2026-12-30T19:00:00.000Z"))).toBe("2026-12-31");
+    expect(travelDateStart("2027-01-02").toISOString()).toBe("2027-01-02T01:30:00.000Z");
+    expect(addDays("2027-02-27", 2)).toBe("2027-03-01");
   });
 });

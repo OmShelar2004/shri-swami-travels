@@ -111,3 +111,27 @@ export function tourForEditor(slug: string | null, edits: TourEdit[]): { tour: T
     },
   };
 }
+
+export type BookingPrice = {
+  isEnabled: boolean;
+  adultPriceRupees: number;
+  childPriceRupees: number | null;
+  minNoticeDays: number;
+  maxTravellers: number;
+};
+
+/** The tour's online price, null if none is set yet, or "missing" if the table is not set up. */
+export async function loadBookingPrice(supabase: SupabaseClient, slug: string): Promise<BookingPrice | null | "missing"> {
+  const { data, error } = await supabase.from("tour_booking_settings")
+    .select("is_enabled, adult_price_paise, child_price_paise, min_notice_days, max_travellers")
+    .eq("slug", slug).maybeSingle();
+  if (error) return "missing";
+  if (!data) return null;
+  return {
+    isEnabled: data.is_enabled,
+    adultPriceRupees: Math.round(Number(data.adult_price_paise) / 100),
+    childPriceRupees: data.child_price_paise === null ? null : Math.round(Number(data.child_price_paise) / 100),
+    minNoticeDays: data.min_notice_days,
+    maxTravellers: data.max_travellers,
+  };
+}

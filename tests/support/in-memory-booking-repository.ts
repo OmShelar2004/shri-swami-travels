@@ -3,7 +3,9 @@ import {
   CANCELLABLE_STATUSES,
   type BookingRepository,
   type CreateBookingRecordInput,
+  type CreateCustomerDateBookingInput,
   type CustomerBooking,
+  type TourBookingSettings,
   type CustomerBookingTerms,
   type DepartureForBooking,
 } from "@/features/bookings/booking-service";
@@ -22,6 +24,9 @@ export class InMemoryBookingRepository implements BookingRepository {
   policyDocuments = new Map<string, PolicyDocument>();
   snapshots = new Map<string, { policy: PolicyDocument | null; acceptedAt: string }>();
   cancellations = new Map<string, NonNullable<CustomerBookingTerms["cancellation"]>>();
+  /** Admin online prices by tour slug (the customer chooses the date). */
+  tourSettings = new Map<string, TourBookingSettings>();
+  dateCalls: CreateCustomerDateBookingInput[] = [];
 
   constructor(private readonly clock: () => Date) {}
 
@@ -106,6 +111,48 @@ export class InMemoryBookingRepository implements BookingRepository {
       updatedAt: now.toISOString(),
     });
     return { bookingReference: reference, status: "PENDING_PAYMENT" as const, replayed: false };
+  }
+
+  async findTourBookingSettings(slug: string) {
+    const settings = this.tourSettings.get(slug);
+    return settings ? structuredClone(settings) : null;
+  }
+
+  /** Mirrors create_customer_date_booking: a private departure for this booking, then a normal booking. */
+  async createCustomerDateBooking(input: CreateCustomerDateBookingInput) {
+    this.dateCalls.push(input);
+    const existing = this.bookings.find((booking) => booking.idempotencyKey === input.idempotencyKey);
+    const departureId = existing?.departureId ?? `own-${input.idempotencyKey}`;
+    if (!existing) {
+      if (!input.quote) throw new BookingError("QUOTE_STALE");
+      const settings = this.tourSettings.get(input.tour.slug);
+      if (!settings || !settings.isEnabled) throw new BookingError("PRICING_UNAVAILABLE");
+      if (settings.updatedAt !== input.quote.settingsUpdatedAt) throw new BookingError("QUOTE_STALE");
+      this.departures.set(departureId, {
+        departureId,
+        departureAt: new Date(`${input.travelDate}T01:30:00.000Z`),
+        bookingCutoffAt: null,
+        departureStatus: "OPEN",
+        isBookable: true,
+        departureUpdatedAt: settings.updatedAt,
+        packageIsPublished: true,
+        packageUpdatedAt: settings.updatedAt,
+        packageTitle: input.tour.title,
+        totalSeats: input.travellers.length,
+        pricingRule: { id: departureId, adultPricePaise: settings.adultPricePaise, childPricePaise: settings.childPricePaise, updatedAt: settings.updatedAt },
+        policy: settings.policy,
+      });
+    }
+    const { quote } = input;
+    return this.createBooking({
+      customerId: input.customerId,
+      idempotencyKey: input.idempotencyKey,
+      requestFingerprint: input.requestFingerprint,
+      contact: input.contact,
+      travellers: input.travellers,
+      departureId,
+      quote: quote && { ...quote, pricingRuleId: departureId, pricingRuleUpdatedAt: quote.settingsUpdatedAt, departureUpdatedAt: quote.settingsUpdatedAt, packageUpdatedAt: quote.settingsUpdatedAt },
+    });
   }
 
   async listCustomerBookings(customerId: string) {

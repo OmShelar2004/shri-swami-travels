@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TourEditor } from "@/components/admin/tour-editor";
 import { requireAdminPage } from "@/features/admin/admin-session";
-import { listTourEdits, tourForEditor } from "@/features/content/content-admin";
+import { listTourEdits, loadBookingPrice, tourForEditor } from "@/features/content/content-admin";
+import { BookingPriceEditor } from "@/components/admin/booking-price-editor";
 import { ContentSetupWarning } from "@/components/admin/content-setup-warning";
 
 export const metadata: Metadata = { title: "Edit tour" };
@@ -15,6 +16,7 @@ export default async function EditTourPage({ params }: { params: Promise<{ slug:
   const edits = await listTourEdits(session.supabase);
   const editor = tourForEditor(isNew ? null : slug, edits ?? []);
   if (!editor) notFound();
+  const price = isNew ? null : await loadBookingPrice(session.supabase, slug);
 
   return (
     <div className="space-y-6">
@@ -33,6 +35,13 @@ export default async function EditTourPage({ params }: { params: Promise<{ slug:
         </p>
       </div>
       {!edits && <ContentSetupWarning />}
+      {isNew ? (
+        <p className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+          After you save the new tour, you can set its online booking price on this page.
+        </p>
+      ) : (
+        <BookingPriceEditor slug={slug} initial={price === "missing" ? null : price} tableMissing={price === "missing"} />
+      )}
       <TourEditor key={slug} initial={editor.tour} isNew={isNew} isBuiltIn={editor.isBuiltIn} isEdited={editor.isEdited} canSave={edits !== null} />
     </div>
   );

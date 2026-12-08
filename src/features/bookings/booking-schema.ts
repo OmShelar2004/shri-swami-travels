@@ -18,8 +18,14 @@ export const travellerSchema = z.object({
  */
 export const bookingRequestSchema = z
   .object({
-    departureId: z.uuid(),
+    /** One of the owner's group dates... */
+    departureId: z.uuid().optional(),
+    /** ...or the customer's own date for this tour (YYYY-MM-DD, India time). */
+    packageSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80).optional(),
+    travelDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     paymentPlan: z.enum(["FULL", "ADVANCE"]),
+    /** ADVANCE only: pay more than the advance now (whole paise, less than the total). */
+    payNowPaise: z.number().int().positive().max(1_000_000_000).optional(),
     fullName: personName,
     email: z.string().trim().max(320).pipe(z.email()),
     mobileNumber: z.string().trim().regex(/^[0-9+ -]{7,24}$/),
@@ -35,6 +41,13 @@ export const bookingRequestSchema = z
     policyAccepted: z.boolean(),
   })
   .superRefine((request, context) => {
+    const ownDate = request.packageSlug !== undefined || request.travelDate !== undefined;
+    if (ownDate === (request.departureId !== undefined) || (ownDate && (!request.packageSlug || !request.travelDate))) {
+      context.addIssue({ code: "custom", path: ["departureId"], message: "Choose a group date or your own date." });
+    }
+    if (request.payNowPaise !== undefined && request.paymentPlan !== "ADVANCE") {
+      context.addIssue({ code: "custom", path: ["payNowPaise"], message: "A custom amount is only for part payment." });
+    }
     const adults = request.travellers.filter((traveller) => traveller.type === "ADULT").length;
     const children = request.travellers.length - adults;
     if (adults !== request.adults || children !== request.children) {

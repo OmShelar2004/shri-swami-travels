@@ -139,7 +139,7 @@ export default function PackagesPage() {
                       {t.common.viewDetails} →
                     </Link>
                     <Link
-                      href={`/packages/${tour.slug}#enquiry`}
+                      href={`/booking?tour=${tour.slug}`}
                       className="inline-flex min-h-10 items-center rounded-lg bg-amber-400 px-4 text-xs font-bold text-blue-950 shadow-2xs transition hover:bg-amber-300"
                     >
                       {t.common.enquire}

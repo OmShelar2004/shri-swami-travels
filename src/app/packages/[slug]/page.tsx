@@ -1,5 +1,3 @@
-import Image from "next/image";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { packagesMessages } from "@/i18n/messages/packages";
@@ -9,7 +7,8 @@ import { ItineraryRoute } from "@/components/motion/itinerary-route";
 import { siteConfig } from "@/config/site";
 import { PageHero } from "@/components/page-hero";
 import { SiteLayout } from "@/components/site-layout";
-import { EnquiryForm } from "@/components/enquiry-form";
+import { TourActions } from "@/components/tour-actions";
+import { isOnlineBookingEnabled } from "@/features/bookings/online-booking";
 import { PhoneIcon, WhatsAppIcon, CheckCircleIcon, ShieldCheckIcon } from "@/components/icons";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -40,9 +39,8 @@ export default async function PackageDetailPage({
   const { slug } = await params;
   const language = await getLanguage();
   const m = await getMessages(packagesMessages, language);
-  const { packages, toursPagePackages, vehicleDetails, categoryLabel } = await getSiteContent(language);
+  const { packages, toursPagePackages, categoryLabel } = await getSiteContent(language);
   const tour = packages.find((item) => item.slug === slug);
-  const englishName = (await getSiteContent("en")).packages.find((item) => item.slug === slug)?.name;
 
   if (!tour) {
     notFound();
@@ -160,50 +158,22 @@ export default async function PackageDetailPage({
                   </p>
                 </div>
               </section>
-
-              {/* 5. Recommended Vehicles */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-xl font-bold text-blue-950">{m.vehicles}</h2>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {m.vehiclesNote}
-                    </p>
-                  </div>
-                  <Link href="/fleet" className="text-xs font-bold text-blue-950 hover:underline">
-                    {m.viewFleet}
-                  </Link>
-                </div>
-
-                <div className="mt-5 grid gap-4 sm:grid-cols-3">
-                  {vehicleDetails.slice(0, 3).map((v) => (
-                    <div key={v.image} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-                      <div className="relative h-28 overflow-hidden bg-blue-950">
-                        <Image
-                          src={v.image}
-                          alt={v.imageAlt}
-                          fill
-                          className="object-cover"
-                          sizes="(max-width: 640px) 100vw, 33vw"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-blue-950/70 via-transparent to-transparent" />
-                        <span className="absolute bottom-1.5 left-2 rounded bg-blue-950/80 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 backdrop-blur-sm">
-                          {v.capacity}
-                        </span>
-                      </div>
-                      <div className="p-3">
-                        <h3 className="text-xs font-bold text-blue-950">{v.name}</h3>
-                        <p className="mt-1 text-[11px] text-slate-500 leading-4 line-clamp-2">{v.idealFor}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
             </div>
 
-            {/* Right Column: ONE Package-Specific Enquiry Form with Direct Help */}
-            <aside id="enquiry" className="space-y-6 lg:col-span-5 scroll-mt-24">
-              <div className="sticky top-24 space-y-6">
+            {/* Book now / Enquire now right after the details (beside them on computers), then direct help. */}
+            <aside className="lg:col-span-5">
+              <div className="space-y-6 lg:sticky lg:top-24">
+                <TourActions
+                  bookHref={isOnlineBookingEnabled() ? `/book?package=${encodeURIComponent(tour.slug)}` : null}
+                  enquireHref={`/booking?tour=${encodeURIComponent(tour.slug)}`}
+                  labels={{
+                    readyTitle: m.readyTitle,
+                    readyText: isOnlineBookingEnabled() ? m.readyText : m.readyTextEnquiry,
+                    bookNow: m.bookNow,
+                    enquireNow: m.enquireNow,
+                  }}
+                />
+
                 {/* Unified Helpline & WhatsApp Bar */}
                 <div className="rounded-2xl bg-blue-950 p-6 text-white shadow-sm">
                   <span className="text-[11px] font-bold tracking-widest text-amber-400 uppercase">
@@ -235,13 +205,6 @@ export default async function PackageDetailPage({
                     <WhatsAppIcon className="h-4 w-4" /> {m.whatsapp}
                   </a>
                 </div>
-
-                {/* THE SINGLE Package-Specific Enquiry Form */}
-                <EnquiryForm
-                  initialService="tour"
-                  initialSelection={englishName}
-                  compact
-                />
               </div>
             </aside>
           </div>

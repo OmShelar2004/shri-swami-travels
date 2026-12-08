@@ -194,6 +194,53 @@ export function createSupabaseBookingRepository(clients: {
       return { bookingReference: row.result_booking_code, status: row.result_status, replayed: row.result_replayed };
     },
 
+    async findTourBookingSettings(slug) {
+      const [{ data: settings, error }, { data: tourPackage, error: packageError }] = await Promise.all([
+        admin.from("tour_booking_settings")
+          .select("slug, is_enabled, adult_price_paise, child_price_paise, min_notice_days, max_travellers, updated_at")
+          .eq("slug", slug).maybeSingle(),
+        admin.from("tour_packages").select("id").eq("slug", slug).maybeSingle(),
+      ]);
+      if (error || packageError) throw new BookingError("UNAVAILABLE");
+      if (!settings) return null;
+      // A policy for this tour if one exists, otherwise the general one.
+      const { data: policies, error: policyError } = await admin.rpc("resolve_policy_version", {
+        p_package_id: tourPackage?.id ?? null,
+        p_departure_id: null,
+      });
+      if (policyError) throw new BookingError("UNAVAILABLE");
+      const policy = one(policies as One<{ policy_version_id: string; document: PolicyDocument }>);
+      return {
+        slug: settings.slug,
+        isEnabled: settings.is_enabled,
+        adultPricePaise: Number(settings.adult_price_paise),
+        childPricePaise: settings.child_price_paise === null ? null : Number(settings.child_price_paise),
+        minNoticeDays: settings.min_notice_days,
+        maxTravellers: settings.max_travellers,
+        updatedAt: settings.updated_at,
+        policy: policy ? { versionId: policy.policy_version_id, payment: policy.document.payment } : null,
+      };
+    },
+
+    async createCustomerDateBooking(input) {
+      const { data, error } = await admin.rpc("create_customer_date_booking", {
+        p_customer_id: input.customerId,
+        p_package: input.tour,
+        p_travel_date: input.travelDate,
+        p_idempotency_key: input.idempotencyKey,
+        p_request_fingerprint: input.requestFingerprint,
+        p_contact: input.contact,
+        p_travellers: input.travellers,
+        p_quote: input.quote ?? {},
+      });
+      if (error) throw bookingErrorFromDatabaseMessage(error.message);
+      const row = (Array.isArray(data) ? data[0] : data) as
+        | { result_booking_code: string; result_status: BookingStatus; result_replayed: boolean }
+        | undefined;
+      if (!row) throw new BookingError("UNAVAILABLE");
+      return { bookingReference: row.result_booking_code, status: row.result_status, replayed: row.result_replayed };
+    },
+
     async listCustomerBookings(customerId) {
       // Lapsed unpaid bookings should show as EXPIRED, not "Awaiting payment".
       await expireStaleBookings(admin);

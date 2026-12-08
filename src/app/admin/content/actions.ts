@@ -3,7 +3,7 @@
 import { updateTag } from "next/cache";
 import { packages as builtInPackages } from "@/config/content";
 import { requireAdminAction, type AdminSession } from "@/features/admin/admin-session";
-import { describeTourIssue, isAllowedImageUrl, textEditSchema, tourEditSchema } from "@/features/content/content-schema";
+import { bookingPriceSchema, describeTourIssue, isAllowedImageUrl, textEditSchema, tourEditSchema } from "@/features/content/content-schema";
 import { SITE_CONTENT_TAG } from "@/features/content/site-edits";
 import { findTextEntry } from "@/features/content/text-registry";
 import { LANGUAGES } from "@/i18n/language";
@@ -116,4 +116,32 @@ export async function saveTextAction(_previous: ContentActionState, formData: Fo
 
   updateTag(SITE_CONTENT_TAG);
   return { status: "saved", message: "Saved." };
+}
+
+/** The price customers pay when they book this tour online on a date they choose. */
+export async function saveBookingPriceAction(_previous: ContentActionState, formData: FormData): Promise<ContentActionState> {
+  const session = await adminOrNull();
+  if (!session) return forbidden;
+
+  const parsed = bookingPriceSchema.safeParse(readJson(formData));
+  if (!parsed.success) return { status: "error", message: "Please enter whole rupees (no paise), notice from 0 to 60 days and 1 to 40 travellers." };
+  const price = parsed.data;
+
+  // Only tours that exist on the website: built-in, or added in the editor.
+  if (!builtInSlugs.has(price.slug)) {
+    const { data, error } = await session.supabase.from("site_tours").select("slug").eq("slug", price.slug).maybeSingle();
+    if (error || !data) return { status: "error", message: "Save the tour first, then set its online price." };
+  }
+
+  const { error } = await session.supabase.from("tour_booking_settings").upsert({
+    slug: price.slug,
+    is_enabled: price.isEnabled,
+    adult_price_paise: price.adultPriceRupees * 100,
+    child_price_paise: price.childPriceRupees === null ? null : price.childPriceRupees * 100,
+    min_notice_days: price.minNoticeDays,
+    max_travellers: price.maxTravellers,
+    updated_by: session.userId,
+  });
+  if (error) return { status: "error", message: "The price could not be saved. Please try again." };
+  return { status: "saved", message: price.isEnabled ? "Saved. Customers can now book this tour online." : "Saved. Online booking for this tour is switched off." };
 }

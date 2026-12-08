@@ -4,6 +4,7 @@ import type { PolicyDocument } from "@/features/policies/policy-model";
 import { BookingError } from "./booking-errors";
 import { bookingRequestSchema, type BookingRequest, type TravellerDetails } from "./booking-schema";
 import type { BookingPaymentStatus, BookingStatus } from "./booking-status";
+import { daysBetween, indiaToday, travelDateStart } from "./travel-date";
 import { calculateBookingQuote, type PaymentPlan, type PaymentTerms, type PricingRule } from "./pricing";
 
 export const BOOKING_REFERENCE_PATTERN = /^SST-[A-Z0-9]{8}$/;
@@ -21,6 +22,36 @@ export type DepartureForBooking = {
   pricingRule: (PricingRule & { updatedAt: string }) | null;
   /** Published policy in force for this departure now (departure > package > global), or null if none. */
   policy: { versionId: string; payment: PaymentTerms } | null;
+};
+
+/** The admin's online price for a tour (customer chooses the date). Read by trusted server code. */
+export type TourBookingSettings = {
+  slug: string;
+  isEnabled: boolean;
+  adultPricePaise: number;
+  childPricePaise: number | null;
+  minNoticeDays: number;
+  maxTravellers: number;
+  updatedAt: string;
+  /** Published policy in force for this tour now (package > global), or null if none. */
+  policy: { versionId: string; payment: PaymentTerms } | null;
+};
+
+/** The tour as shown on the website, used to create the booking system's record of it. */
+export type TourInfo = { slug: string; title: string; destination: string; summary: string };
+
+export type CreateCustomerDateBookingInput = Omit<CreateBookingRecordInput, "departureId" | "quote"> & {
+  tour: TourInfo;
+  travelDate: string;
+  quote: {
+    paymentPlan: PaymentPlan;
+    settingsUpdatedAt: string;
+    policyVersionId: string;
+    policyAccepted: true;
+    totalAmountPaise: number;
+    initialAmountDuePaise: number;
+    balanceAmountDuePaise: number;
+  } | null;
 };
 
 export type CreateBookingRecordInput = {
@@ -107,6 +138,8 @@ export interface BookingRepository {
   findIdempotentRequest(idempotencyKey: string): Promise<{ customerId: string | null; requestFingerprint: string | null } | null>;
   findDepartureForBooking(departureId: string): Promise<DepartureForBooking | null>;
   createBooking(input: CreateBookingRecordInput): Promise<CreateBookingRecordResult>;
+  findTourBookingSettings(slug: string): Promise<TourBookingSettings | null>;
+  createCustomerDateBooking(input: CreateCustomerDateBookingInput): Promise<CreateBookingRecordResult>;
   listCustomerBookings(customerId: string): Promise<CustomerBooking[]>;
   findCustomerBooking(customerId: string, reference: string): Promise<CustomerBooking | null>;
   /** Accepted policy snapshot and latest cancellation request, for the customer's own booking only. */
@@ -123,8 +156,11 @@ function requireCustomer(customerId: string | null): string {
 /** Stable hash of everything that defines a booking request (not the idempotency key itself). */
 export function fingerprintBookingRequest(request: BookingRequest): string {
   const canonical = JSON.stringify([
-    request.departureId,
+    request.departureId ?? null,
+    request.packageSlug ?? null,
+    request.travelDate ?? null,
     request.paymentPlan,
+    request.payNowPaise ?? null,
     request.fullName,
     request.email.toLowerCase(),
     request.mobileNumber,
@@ -143,6 +179,8 @@ export async function createBooking(input: {
   customerId: string | null;
   body: unknown;
   now?: Date;
+  /** Looks up a tour shown on the website (needed for bookings on the customer's own date). */
+  findTour?: (slug: string) => TourInfo | null | Promise<TourInfo | null>;
 }): Promise<{ booking: CustomerBooking; replayed: boolean }> {
   const customerId = requireCustomer(input.customerId);
   const now = input.now ?? new Date();
@@ -155,7 +193,6 @@ export async function createBooking(input: {
   const requestFingerprint = fingerprintBookingRequest(request);
   const record = {
     customerId,
-    departureId: request.departureId,
     idempotencyKey: request.idempotencyKey,
     requestFingerprint,
     contact: {
@@ -175,9 +212,20 @@ export async function createBooking(input: {
     throw new BookingError("IDEMPOTENCY_CONFLICT");
   }
 
-  const result = earlier
-    ? await input.repository.createBooking({ ...record, quote: null })
-    : await input.repository.createBooking({ ...record, quote: await quoteNewBooking(input.repository, request, now) });
+  let result: CreateBookingRecordResult;
+  if (request.departureId) {
+    const departureRecord = { ...record, departureId: request.departureId };
+    result = earlier
+      ? await input.repository.createBooking({ ...departureRecord, quote: null })
+      : await input.repository.createBooking({ ...departureRecord, quote: await quoteNewBooking(input.repository, request, now) });
+  } else {
+    const tour = await input.findTour?.(request.packageSlug!);
+    if (!tour) throw new BookingError("DEPARTURE_NOT_FOUND");
+    const ownDateRecord = { ...record, tour, travelDate: request.travelDate! };
+    result = earlier
+      ? await input.repository.createCustomerDateBooking({ ...ownDateRecord, quote: null })
+      : await input.repository.createCustomerDateBooking({ ...ownDateRecord, quote: await quoteOwnDateBooking(input.repository, request, now) });
+  }
 
   if (result.replayed && result.status === "EXPIRED") throw new BookingError("SEAT_HOLD_EXPIRED");
 
@@ -186,8 +234,39 @@ export async function createBooking(input: {
   return { booking, replayed: result.replayed };
 }
 
+async function quoteOwnDateBooking(repository: BookingRepository, request: BookingRequest, now: Date) {
+  const settings = await repository.findTourBookingSettings(request.packageSlug!);
+  if (!settings || !settings.isEnabled) throw new BookingError("PRICING_UNAVAILABLE");
+  const travelDate = request.travelDate!;
+  const daysAhead = daysBetween(indiaToday(now), travelDate);
+  if (Number.isNaN(daysAhead) || daysAhead < settings.minNoticeDays || daysAhead > 365) throw new BookingError("INVALID_TRAVEL_DATE");
+  if (request.travellers.length > settings.maxTravellers) throw new BookingError("TOO_MANY_TRAVELLERS");
+  if (!settings.policy) throw new BookingError("POLICY_UNAVAILABLE");
+  if (settings.policy.versionId !== request.policyVersionId) throw new BookingError("POLICY_CHANGED");
+
+  const quote = calculateBookingQuote({
+    rule: { id: settings.slug, adultPricePaise: settings.adultPricePaise, childPricePaise: settings.childPricePaise },
+    payment: settings.policy.payment,
+    adults: request.adults,
+    children: request.children,
+    departureAt: travelDateStart(travelDate),
+    now,
+    paymentPlan: request.paymentPlan,
+    payNowPaise: request.payNowPaise,
+  });
+  return {
+    paymentPlan: quote.paymentPlan,
+    settingsUpdatedAt: settings.updatedAt,
+    policyVersionId: settings.policy.versionId,
+    policyAccepted: true as const,
+    totalAmountPaise: quote.totalAmountPaise,
+    initialAmountDuePaise: quote.initialAmountDuePaise,
+    balanceAmountDuePaise: quote.balanceAmountDuePaise,
+  };
+}
+
 async function quoteNewBooking(repository: BookingRepository, request: BookingRequest, now: Date) {
-  const departure = await repository.findDepartureForBooking(request.departureId);
+  const departure = await repository.findDepartureForBooking(request.departureId!);
   if (!departure) throw new BookingError("DEPARTURE_NOT_FOUND");
   if (!departure.packageIsPublished || departure.departureStatus !== "OPEN" || !departure.isBookable) {
     throw new BookingError("DEPARTURE_NOT_BOOKABLE");
@@ -207,6 +286,7 @@ async function quoteNewBooking(repository: BookingRepository, request: BookingRe
     departureAt: departure.departureAt,
     now,
     paymentPlan: request.paymentPlan,
+    payNowPaise: request.payNowPaise,
   });
 
   // Seat availability is checked atomically by the database hold, not here.
