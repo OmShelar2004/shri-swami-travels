@@ -1,4 +1,6 @@
-import { describeWindow, type CancellationTier, type PolicyDocument } from "./policy-model";
+import type { Language } from "@/i18n/language";
+import { policyTermsMessages } from "@/i18n/messages/policy";
+import type { CancellationTier, PolicyDocument } from "./policy-model";
 
 /**
  * Customer-facing wording generated only from a policy document's values. Used for the admin
@@ -8,12 +10,15 @@ import { describeWindow, type CancellationTier, type PolicyDocument } from "./po
 export type PolicySection = "payment" | "cancellation" | "refund" | "company" | "additional";
 const ALL_SECTIONS: readonly PolicySection[] = ["payment", "cancellation", "refund", "company", "additional"];
 
-export function PolicyTerms({ policy, headingLevel = 2, sections = ALL_SECTIONS }: {
+export function PolicyTerms({ policy, headingLevel = 2, sections = ALL_SECTIONS, language = "en" }: {
   policy: PolicyDocument;
+  /** The visitor's language; admin screens use English. */
+  language?: Language;
   headingLevel?: 2 | 3;
   /** Which parts to show (the public pages show only their own part). Defaults to everything. */
   sections?: readonly PolicySection[];
 }) {
+  const m = policyTermsMessages[language];
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const show = (section: PolicySection) => sections.includes(section);
   const { payment, refund } = policy;
@@ -23,48 +28,36 @@ export function PolicyTerms({ policy, headingLevel = 2, sections = ALL_SECTIONS 
   return (
     <div className="space-y-8 text-sm leading-7 text-slate-700">
       {show("payment") && <section aria-labelledby="policy-payment">
-        <Heading id="policy-payment" className="text-lg font-bold text-blue-950">Payment</Heading>
+        <Heading id="policy-payment" className="text-lg font-bold text-blue-950">{m.paymentHeading}</Heading>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          {payment.fullPaymentEnabled && <li>You can pay the full amount when you book.</li>}
+          {payment.fullPaymentEnabled && <li>{m.payFullOk}</li>}
           {payment.advancePaymentEnabled && (
-            <li>
-              Or pay a {payment.advancePaymentPercent}% advance when you book and the remaining {balancePercent}% at least{" "}
-              {payment.balanceDueDaysBeforeDeparture} day{payment.balanceDueDaysBeforeDeparture === 1 ? "" : "s"} before departure.
-            </li>
+            <li>{m.payAdvance(payment.advancePaymentPercent, balancePercent, payment.balanceDueDaysBeforeDeparture)}</li>
           )}
-          {payment.advancePaymentEnabled && (
-            <li>
-              Bookings made {payment.fullPaymentRequiredWithinDays} day{payment.fullPaymentRequiredWithinDays === 1 ? "" : "s"} or
-              less before departure must be paid in full.
-            </li>
-          )}
-          <li>
-            Your seats are held for {payment.holdDurationMinutes} minutes while you pay. If payment is not completed in that time,
-            the seats are released and the unpaid booking expires.
-          </li>
-          <li>All amounts are in Indian Rupees (INR) and are calculated by us, not by your browser.</li>
+          {payment.advancePaymentEnabled && <li>{m.fullWithin(payment.fullPaymentRequiredWithinDays)}</li>}
+          <li>{m.holdNote(payment.holdDurationMinutes)}</li>
+          <li>{m.inrNote}</li>
         </ul>
       </section>}
 
       {show("cancellation") && <section aria-labelledby="policy-cancellation">
-        <Heading id="policy-cancellation" className="text-lg font-bold text-blue-950">Cancellation by you</Heading>
-        <p className="mt-2">
-          Every cancellation request is reviewed by our team. Days are counted in India time (IST), from the day we receive your
-          request to your original departure date. Refund percentages apply to the amount you have paid.
-        </p>
+        <Heading id="policy-cancellation" className="text-lg font-bold text-blue-950">{m.cancellationHeading}</Heading>
+        <p className="mt-2">{m.cancellationIntro}</p>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[20rem] border-collapse text-left">
             <thead>
               <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                <th scope="col" className="py-2 pr-4 font-semibold">When you cancel</th>
-                <th scope="col" className="py-2 font-semibold">Refund</th>
+                <th scope="col" className="py-2 pr-4 font-semibold">{m.whenYouCancel}</th>
+                <th scope="col" className="py-2 font-semibold">{m.refundColumn}</th>
               </tr>
             </thead>
             <tbody>
               {tiers.map((tier) => (
                 <tr key={tier.minDaysBeforeDeparture} className="border-b border-slate-100">
-                  <td className="py-2 pr-4">{describeWindow(tier)}</td>
-                  <td className="py-2 font-semibold text-slate-900">{describeOutcome(tier)}</td>
+                  <td className="py-2 pr-4">{describeWindowIn(m, tier)}</td>
+                  <td className="py-2 font-semibold text-slate-900">
+                    {tier.outcome === "MANUAL_REVIEW" ? m.outcomeManual : m.outcomePercent(tier.refundPercent ?? 0)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -73,33 +66,23 @@ export function PolicyTerms({ policy, headingLevel = 2, sections = ALL_SECTIONS 
       </section>}
 
       {show("refund") && <section aria-labelledby="policy-refund">
-        <Heading id="policy-refund" className="text-lg font-bold text-blue-950">Refunds</Heading>
+        <Heading id="policy-refund" className="text-lg font-bold text-blue-950">{m.refundsHeading}</Heading>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          {refund.adminApprovalRequired && <li>Every refund is checked and approved by our team before it is paid.</li>}
-          {refund.preferOriginalPaymentMethod && <li>Refunds go back to your original payment method wherever possible.</li>}
-          {refund.processingTargetBusinessDays !== null && (
-            <li>
-              We aim to process an approved refund within {refund.processingTargetBusinessDays} business day
-              {refund.processingTargetBusinessDays === 1 ? "" : "s"}. This is an estimate, not a guarantee; your bank may take longer.
-            </li>
-          )}
+          {refund.adminApprovalRequired && <li>{m.refundApproval}</li>}
+          {refund.preferOriginalPaymentMethod && <li>{m.refundOriginal}</li>}
+          {refund.processingTargetBusinessDays !== null && <li>{m.refundTarget(refund.processingTargetBusinessDays)}</li>}
           {refund.customerNotes && <li className="whitespace-pre-line">{refund.customerNotes}</li>}
         </ul>
       </section>}
 
       {show("company") && <section aria-labelledby="policy-company">
-        <Heading id="policy-company" className="text-lg font-bold text-blue-950">If we cancel your trip</Heading>
-        <p className="mt-2">
-          If Shri Swami Travels cancels your booking, the cancellation charges above do not apply. You can choose a full refund of
-          everything you paid
-          {refund.companyCancellationAlternativeOfferAllowed ? ", or move to an alternative departure if we offer one" : ""}. We will
-          never make you accept travel credit instead of a refund.
-        </p>
+        <Heading id="policy-company" className="text-lg font-bold text-blue-950">{m.companyHeading}</Heading>
+        <p className="mt-2">{m.companyText(refund.companyCancellationAlternativeOfferAllowed)}</p>
       </section>}
 
       {show("additional") && policy.additionalTerms && (
         <section aria-labelledby="policy-additional">
-          <Heading id="policy-additional" className="text-lg font-bold text-blue-950">Other terms</Heading>
+          <Heading id="policy-additional" className="text-lg font-bold text-blue-950">{m.otherHeading}</Heading>
           <p className="mt-2 whitespace-pre-line">{policy.additionalTerms}</p>
         </section>
       )}
@@ -107,7 +90,12 @@ export function PolicyTerms({ policy, headingLevel = 2, sections = ALL_SECTIONS 
   );
 }
 
-function describeOutcome(tier: CancellationTier) {
-  if (tier.outcome === "MANUAL_REVIEW") return "Reviewed case by case by our team";
-  return `${tier.refundPercent}% of the amount paid`;
+type TermsText = (typeof policyTermsMessages)["en"];
+
+/** Mirrors describeWindow in policy-model.ts, in the visitor's language. */
+function describeWindowIn(m: TermsText, tier: Pick<CancellationTier, "minDaysBeforeDeparture" | "maxDaysBeforeDeparture">) {
+  const { minDaysBeforeDeparture: min, maxDaysBeforeDeparture: max } = tier;
+  if (max === null) return m.windowOrMore(min);
+  if (min === max) return min === 0 ? m.windowDepartureDay : m.windowExact(min);
+  return m.windowRange(min, max);
 }

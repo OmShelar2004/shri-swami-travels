@@ -64,8 +64,11 @@ export type CustomerBooking = {
   paymentStatus: BookingPaymentStatus;
   paymentPlan: PaymentPlan;
   packageTitle: string | null;
+  /** Tour slug, used to show the tour photo and translated name. */
+  packageSlug: string | null;
   departureAt: string | null;
   travellerCount: number;
+  pickupLocation: string | null;
   travellers: { type: "ADULT" | "CHILD"; fullName: string; age: number | null }[];
   currency: "INR";
   totalAmountPaise: number;

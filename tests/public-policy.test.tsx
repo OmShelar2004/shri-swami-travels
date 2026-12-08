@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { testPolicyDocument } from "./support/policy-fixtures";
 
-const state = vi.hoisted(() => ({ rpc: vi.fn(), offline: false }));
+const state = vi.hoisted(() => ({ rpc: vi.fn(), offline: false, language: "en" as "en" | "hi" | "mr" }));
+vi.mock("@/i18n/server", () => ({ getLanguage: async () => state.language }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => {
     if (state.offline) throw new Error("network down");
@@ -23,6 +24,7 @@ async function render(sections: Parameters<typeof PublishedPolicy>[0]["sections"
 beforeEach(() => {
   state.rpc.mockReset();
   state.offline = false;
+  state.language = "en";
 });
 
 describe("public policy pages", () => {
@@ -53,6 +55,15 @@ describe("public policy pages", () => {
     expect(html).toContain("80% of the amount paid");
     expect(html).toContain("Reviewed case by case");
     expect(html).not.toContain("Terms are being finalised.");
+  });
+
+  it("renders the published values in the visitor's language", async () => {
+    state.rpc.mockResolvedValue({ data: [{ document: testPolicyDocument }], error: null });
+    state.language = "hi";
+    const html = await render(["cancellation", "refund", "company"]);
+    expect(html).toContain("संस्करण 1");
+    expect(html).toContain("चुकाई गई राशि का 80%");
+    expect(html).not.toContain("Cancellation by you");
   });
 });
 

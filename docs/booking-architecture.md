@@ -107,7 +107,7 @@ supplies prices only. A copy of the accepted policy is saved in `booking_policy_
 New error codes: `POLICY_UNAVAILABLE`, `POLICY_NOT_ACCEPTED`, `POLICY_CHANGED`,
 `PAYMENT_PLAN_NOT_AVAILABLE`, `CANCELLATION_NOT_AVAILABLE`, `CANCELLATION_ALREADY_REQUESTED`.
 
-## Next milestone
+## Payments (Milestone 4)
 
-Razorpay test-mode orders for the `initial_amount_due_paise`, signature/webhook
-verification, and the payment-driven transitions to `BALANCE_PENDING` / `CONFIRMED`.
+Razorpay test-mode payments, signature and webhook verification, and the payment-driven
+transitions to `BALANCE_PENDING` / `CONFIRMED` are described in `docs/payment-integration.md`.

@@ -1,25 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LegalPage } from "@/components/legal-page";
+import { LegalPage, LegalParagraphs, legalMetadata } from "@/components/legal-page";
 import { PublishedPolicy } from "@/components/published-policy";
+import { legalMessages } from "@/i18n/messages/legal";
+import { getMessages } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Terms and Conditions", alternates: { canonical: "/terms" } };
+export function generateMetadata(): Promise<Metadata> {
+  return legalMetadata("terms", "/terms");
+}
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const m = await getMessages(legalMessages);
   return (
-    <LegalPage title="Terms & conditions">
+    <LegalPage page="terms">
+      <LegalParagraphs paragraphs={m.terms.paragraphs} />
+      <h2 className="text-xl font-bold text-blue-950">{m.bookingTermsHeading}</h2>
+      <PublishedPolicy sections={["payment", "cancellation", "refund", "company", "additional"]} fallback={<LegalParagraphs paragraphs={m.payment.paragraphs} />} />
       <p>
-        Terms for tours, vehicle rental and customer responsibilities will be published after they are reviewed and approved by
-        Shri Swami Travels. Please confirm the applicable terms with the travel team before making an arrangement.
-      </p>
-      <h2 className="text-xl font-bold text-blue-950">Booking terms</h2>
-      <PublishedPolicy
-        sections={["payment", "cancellation", "refund", "company", "additional"]}
-        fallback={<p>Booking, payment and cancellation terms for online booking will be published here once approved.</p>}
-      />
-      <p>
-        These are also shown separately as our <Link href="/payment-policy" className="font-semibold text-blue-950 underline">payment policy</Link>{" "}
-        and <Link href="/cancellation-policy" className="font-semibold text-blue-950 underline">cancellation &amp; refund policy</Link>.
+        {m.seeAlso} <Link href="/payment-policy" className="font-semibold text-blue-950 underline">{m.paymentLink}</Link>
+        {" · "}
+        <Link href="/cancellation-policy" className="font-semibold text-blue-950 underline">{m.cancellationLink}</Link>
       </p>
     </LegalPage>
   );

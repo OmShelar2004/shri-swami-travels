@@ -86,7 +86,7 @@ export function DestinationSlider({ slides }: { slides: DestinationSlide[] }) {
             </Link>)}
           </div>
           <div className={styles.dots} aria-label={t.common.chooseDestination}>
-            {slides.map((slide, index) => <button key={slide.slug} type="button" className={`${styles.dot} ${index === activeIndex ? styles.dotActive : ""}`} onClick={() => moveTo(index)} aria-label={`Show ${slide.name}`} aria-current={index === activeIndex ? "true" : undefined} />)}
+            {slides.map((slide, index) => <button key={slide.slug} type="button" className={`${styles.dot} ${index === activeIndex ? styles.dotActive : ""}`} onClick={() => moveTo(index)} aria-label={t.common.showDestination(slide.name)} aria-current={index === activeIndex ? "true" : undefined} />)}
           </div>
         </aside>
       </div>

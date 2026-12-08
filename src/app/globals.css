@@ -33,10 +33,38 @@ main > section:not([aria-roledescription]), main > div, main article, main form 
 
 [data-reveal] {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 680ms cubic-bezier(.22,.61,.36,1) var(--reveal-delay, 0ms), transform 680ms cubic-bezier(.22,.61,.36,1) var(--reveal-delay, 0ms);
+  transform: translateY(26px);
+  transition: opacity 800ms cubic-bezier(.22,.61,.36,1) var(--reveal-delay, 0ms), transform 900ms cubic-bezier(.16,1,.3,1) var(--reveal-delay, 0ms);
 }
-[data-revealed] { opacity: 1; transform: translateY(0); }
+/* Cards rise a little further and grow slightly into place; their photos settle from a zoom. */
+[data-reveal="card"] { transform: translateY(38px) scale(.965); }
+[data-reveal="card"] img { transform: scale(1.14); transition: transform 1500ms cubic-bezier(.16,1,.3,1) var(--reveal-delay, 0ms), scale 500ms ease, filter 500ms ease; }
+/* Fleet: vehicles drive in from the left with a little overshoot, then their seat and type tags pop up. */
+[data-reveal="drive"] { transform: translateX(-110px); transition: opacity 700ms ease var(--reveal-delay, 0ms), transform 1100ms cubic-bezier(.34,1.22,.64,1) var(--reveal-delay, 0ms); }
+[data-reveal="drive"] .rounded-full { opacity: 0; scale: .5; transition: opacity 350ms ease calc(var(--reveal-delay, 0ms) + 750ms), scale 550ms cubic-bezier(.34,1.56,.64,1) calc(var(--reveal-delay, 0ms) + 750ms); }
+[data-revealed] { opacity: 1; transform: none; }
+[data-revealed][data-reveal="card"] img { transform: none; }
+[data-revealed][data-reveal="drive"] .rounded-full { opacity: 1; scale: 1; }
+
+/* Gold buttons: a soft glow and a light sweep across them on hover. */
+:is(a, button).bg-amber-400 { position: relative; isolation: isolate; overflow: hidden; }
+:is(a, button).bg-amber-400::after {
+  position: absolute; z-index: -1; inset: 0 auto 0 -60%; width: 45%; content: "";
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .7), transparent);
+  transform: skewX(-18deg); pointer-events: none;
+}
+:is(a, button).bg-amber-400:hover:not(:disabled) { box-shadow: 0 10px 26px -10px rgba(245, 158, 11, .85), 0 0 0 3px rgba(251, 191, 36, .18); }
+:is(a, button).bg-amber-400:hover:not(:disabled)::after { animation: buttonShine 900ms cubic-bezier(.22,.61,.36,1); }
+@keyframes buttonShine { to { left: 130%; } }
+
+/* Loading placeholders: a soft light sweeps across them. */
+.skeleton-shimmer { position: relative; overflow: hidden; }
+.skeleton-shimmer::after { position: absolute; inset: 0; content: ""; background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .75) 50%, transparent 80%); transform: translateX(-100%); animation: shimmer 1.4s ease-in-out infinite; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+/* Slow "Ken Burns" zoom and drift for large photos. */
+.ken-burns { animation: kenBurns 26s ease-in-out infinite alternate; }
+@keyframes kenBurns { from { transform: scale(1) translate3d(0, 0, 0); } to { transform: scale(1.1) translate3d(-1.5%, -1%, 0); } }
 
 main .group:hover { box-shadow: 0 18px 42px -24px rgba(8, 33, 74, .42); }
 main .group:hover img { filter: saturate(1.08) contrast(1.03); }
@@ -44,7 +72,40 @@ main .group:hover img { filter: saturate(1.08) contrast(1.03); }
 a, button, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgba(251, 191, 36, .72); outline-offset: 3px; }
 
+/* Page changes: the old page fades up and away, the new one rises in (React <ViewTransition>). */
+::view-transition-old(.page) { animation: 200ms ease-out both page-out; }
+::view-transition-new(.page) { animation: 420ms cubic-bezier(.22,.61,.36,1) 90ms both page-in; }
+@keyframes page-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(16px); } }
+/* A tour poster grows from its card into the top of the tour page. */
+::view-transition-group(.morph) { animation-duration: 560ms; animation-timing-function: cubic-bezier(.22,.61,.36,1); }
+::view-transition-image-pair(.morph) { animation-name: morph-blur; }
+@keyframes morph-blur { 35% { filter: blur(2px); } }
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  [data-reveal] { opacity: 1; transform: none; }
+  [data-reveal], [data-reveal="card"], [data-reveal="card"] img, [data-reveal="drive"] { opacity: 1; transform: none; }
+  [data-reveal="drive"] .rounded-full { opacity: 1; scale: 1; }
+  .ken-burns { animation: none; }
+}
+
+/* Wide letter-spacing pulls Hindi and Marathi letters apart and breaks the joining line on top,
+   so it is turned off for those languages (English parts marked lang="en" keep it). */
+:lang(hi),
+:lang(mr) {
+  letter-spacing: normal !important;
+}
+
+/* Printing a ticket (/account/bookings/<reference>): print only the ticket, in colour, on a
+   white page. Everything else on the page is hidden. */
+@media print {
+  @page { margin: 12mm; }
+  body:has(.print-area) * { visibility: hidden; }
+  body:has(.print-area) .print-area,
+  body:has(.print-area) .print-area * { visibility: visible; }
+  body:has(.print-area) .print-area { position: absolute; inset: 0 0 auto 0; }
+  .print-area .ticket { box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; break-inside: avoid; }
+  .print-area .ticket-notch { background: #fff; }
+  .no-print { display: none !important; }
 }

@@ -20,6 +20,7 @@ const CUSTOMER_BOOKING_COLUMNS = [
   "package_snapshot",
   "departure_snapshot",
   "traveller_count",
+  "pickup_location",
   "total_amount_paise",
   "initial_amount_due_paise",
   "balance_amount_due_paise",
@@ -37,9 +38,10 @@ type BookingRow = {
   status: BookingStatus;
   payment_status: BookingPaymentStatus;
   payment_plan: PaymentPlan;
-  package_snapshot: { title?: string } | null;
+  package_snapshot: { title?: string; slug?: string } | null;
   departure_snapshot: { departureAt?: string } | null;
   traveller_count: number;
+  pickup_location: string | null;
   total_amount_paise: number;
   initial_amount_due_paise: number;
   balance_amount_due_paise: number;
@@ -59,8 +61,10 @@ function toCustomerBooking(row: BookingRow): CustomerBooking {
     paymentStatus: row.payment_status,
     paymentPlan: row.payment_plan,
     packageTitle: row.package_snapshot?.title ?? null,
+    packageSlug: row.package_snapshot?.slug ?? null,
     departureAt: row.departure_snapshot?.departureAt ?? null,
     travellerCount: row.traveller_count,
+    pickupLocation: row.pickup_location ?? null,
     travellers: (row.booking_travellers ?? []).map((traveller) => ({
       type: traveller.traveller_type,
       fullName: traveller.full_name,

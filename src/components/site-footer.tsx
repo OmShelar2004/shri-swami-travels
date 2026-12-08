@@ -16,7 +16,7 @@ export function SiteFooter() {
               ✦
             </span>
             <p className="text-lg font-extrabold tracking-tight text-white">
-              Shri Swami Travels
+              {t.brandName}
             </p>
           </div>
           <p className="mt-4 text-xs leading-6 text-slate-300">
@@ -27,7 +27,7 @@ export function SiteFooter() {
               href={`https://wa.me/91${siteConfig.primaryContactNumber}`}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="WhatsApp"
+              aria-label={t.contactCta.whatsappBtn}
               className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600/90 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-600"
             >
               <WhatsAppIcon className="h-3.5 w-3.5" /> {t.contactCta.whatsappBtn}

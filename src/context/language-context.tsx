@@ -1,7 +1,10 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { Language, translations, Translations } from "@/i18n/translations";
+import { useRouter } from "next/navigation";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, useTransition } from "react";
+import { isLanguage, LANGUAGE_COOKIE, type Language, type Localized } from "@/i18n/language";
+import { getContent } from "@/i18n/content";
+import { translations, type Translations } from "@/i18n/translations";
 
 interface LanguageContextType {
   language: Language;
@@ -15,48 +18,61 @@ const LanguageContext = createContext<LanguageContextType>({
   t: translations.en,
 });
 
-const STORAGE_KEY = "shri-swami-travels-lang";
+/** Older versions kept the choice in localStorage only; it is moved into the cookie once. */
+const LEGACY_STORAGE_KEY = "shri-swami-travels-lang";
+const ONE_YEAR = 60 * 60 * 24 * 365;
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("en");
-  const [mounted, setMounted] = useState(false);
+function saveLanguage(lang: Language) {
+  document.cookie = `${LANGUAGE_COOKIE}=${lang}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
+  document.documentElement.lang = lang;
+}
 
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
+export function LanguageProvider({ initialLanguage, children }: { initialLanguage: Language; children: React.ReactNode }) {
+  const router = useRouter();
+  const [language, setLanguageState] = useState<Language>(initialLanguage);
+  const [, startTransition] = useTransition();
+
+  const setLanguage = useCallback(
+    (lang: Language) => {
+      setLanguageState(lang);
+      saveLanguage(lang);
       try {
-        const saved = localStorage.getItem(STORAGE_KEY) as Language | null;
-        if (saved && (saved === "en" || saved === "hi" || saved === "mr")) {
-          setLanguageState(saved);
-        }
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
       } catch {
-        // Ignore storage access error
+        // Storage may be blocked; the cookie is what matters.
       }
-      setMounted(true);
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
-    try {
-      localStorage.setItem(STORAGE_KEY, lang);
-    } catch {
-      // Ignore storage error
-    }
-  };
-
-  // Keep English during initial SSR / hydration to prevent mismatch
-  const activeLang = mounted ? language : "en";
-  const t = translations[activeLang] || translations.en;
-
-  return (
-    <LanguageContext.Provider value={{ language: activeLang, setLanguage, t }}>
-      {children}
-    </LanguageContext.Provider>
+      // Rebuild the server-rendered parts of the page in the new language.
+      startTransition(() => router.refresh());
+    },
+    [router],
   );
+
+  // A visitor who picked a language before the cookie existed keeps their choice.
+  useEffect(() => {
+    if (document.cookie.includes(`${LANGUAGE_COOKIE}=`)) return;
+    try {
+      const saved = localStorage.getItem(LEGACY_STORAGE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time move of an older saved choice
+      if (isLanguage(saved) && saved !== initialLanguage) setLanguage(saved);
+    } catch {
+      // Ignore storage access errors.
+    }
+  }, [initialLanguage, setLanguage]);
+
+  const value = useMemo(() => ({ language, setLanguage, t: translations[language] }), [language, setLanguage]);
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
 export function useLanguage() {
   return useContext(LanguageContext);
 }
 
+/** Page text in the visitor's language, for client components. */
+export function useMessages<T>(messages: Localized<T>): T {
+  return messages[useContext(LanguageContext).language];
+}
+
+/** Tours, vehicles and services in the visitor's language, for client components. */
+export function useContent() {
+  return getContent(useContext(LanguageContext).language);
+}

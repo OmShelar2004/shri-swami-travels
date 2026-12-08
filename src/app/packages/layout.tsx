@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { packagesMessages } from "@/i18n/messages/packages";
+import { getMessages } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Tour Packages",
-  description: "Explore domestic tour packages, pilgrimage journeys, hill stations, beaches, and sightseeing with Shri Swami Travels.",
-  alternates: { canonical: "/packages" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const m = await getMessages(packagesMessages);
+  return { title: m.metaTitle, description: m.metaDescription, alternates: { canonical: "/packages" } };
+}
 
 export default function PackagesLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return children;

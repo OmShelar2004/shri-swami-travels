@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, ViewTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { packages } from "@/config/content";
+import { TiltCard } from "@/components/motion/tilt-card";
 import { PageHero } from "@/components/page-hero";
 import { SiteLayout } from "@/components/site-layout";
-import { useLanguage } from "@/context/language-context";
+import { useContent, useLanguage, useMessages } from "@/context/language-context";
+import { packagesMessages } from "@/i18n/messages/packages";
 
 const filters = [
   "All",
@@ -15,25 +16,28 @@ const filters = [
   "Pilgrimage",
   "South India",
   "Daily Tours",
+  "International",
 ] as const;
 
 type FilterType = (typeof filters)[number];
 
 export default function PackagesPage() {
   const { t } = useLanguage();
+  const m = useMessages(packagesMessages);
+  const { toursPagePackages, categoryLabel } = useContent();
   const [activeFilter, setActiveFilter] = useState<FilterType>("All");
 
   const filteredPackages =
     activeFilter === "All"
-      ? packages
-      : packages.filter((pkg) => pkg.category === activeFilter);
+      ? toursPagePackages
+      : toursPagePackages.filter((pkg) => pkg.category === activeFilter);
 
   return (
     <SiteLayout>
       <PageHero
-        eyebrow="Explore India"
-        title="Tour Packages"
-        copy="Beautiful destinations across India, planned with a focus on comfort, reliable transport, and clear travel arrangements."
+        eyebrow={m.eyebrow}
+        title={m.title}
+        copy={m.copy}
       />
 
       <main className="bg-slate-50 py-12">
@@ -53,7 +57,7 @@ export default function PackagesPage() {
                       : "bg-white text-slate-700 hover:bg-slate-100 hover:text-blue-950 border border-slate-200"
                   }`}
                 >
-                  {filter === "All" ? t.common.all : filter}
+                  {filter === "All" ? t.common.all : categoryLabel(filter)}
                 </button>
               );
             })}
@@ -61,7 +65,7 @@ export default function PackagesPage() {
 
           <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
             <span>
-              {t.common.showingPackages(filteredPackages.length, activeFilter === "All" ? undefined : activeFilter)}
+              {t.common.showingPackages(filteredPackages.length, activeFilter === "All" ? undefined : categoryLabel(activeFilter))}
             </span>
             {activeFilter !== "All" && (
               <button
@@ -77,33 +81,34 @@ export default function PackagesPage() {
           {/* Package Cards Grid */}
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredPackages.map((tour) => (
+              <TiltCard key={tour.slug}>
               <article
-                key={tour.slug}
-                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
+                className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
               >
-                {/* Photo & Badge */}
-                <Link href={`/packages/${tour.slug}`} className="block relative h-48 overflow-hidden bg-blue-950">
-                  <Image
-                    src={tour.image}
-                    alt={tour.imageAlt}
-                    fill
-                    className="object-cover transition duration-500 group-hover:scale-105"
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-blue-950/75 via-transparent to-transparent" />
-                  <span className="absolute bottom-2.5 left-2.5 rounded-full bg-blue-950/80 px-2.5 py-1 text-[10px] font-bold text-amber-300 border border-amber-400/30 backdrop-blur-sm uppercase">
-                    {tour.tag}
-                  </span>
-                  <span className="absolute top-2.5 right-2.5 rounded-full bg-blue-950/80 px-2.5 py-1 text-[10px] font-semibold text-white border border-white/20 backdrop-blur-sm">
-                    {tour.duration}
-                  </span>
+                {/* Poster (wide, shown whole) or photo. Badges sit below so they never cover the poster text. */}
+                <Link href={`/packages/${tour.slug}`} className="block relative aspect-video overflow-hidden bg-blue-950">
+                  {/* Same name as the poster on the tour page, so it grows into place on click. */}
+                  <ViewTransition name={`tour-poster-${tour.slug}`} share="morph" default="none">
+                    <div className="absolute inset-0">
+                      <Image
+                        src={tour.poster ?? tour.image}
+                        alt={tour.poster ? m.posterAlt(tour.name) : tour.imageAlt}
+                        fill
+                        className="object-cover transition duration-500 group-hover:scale-105"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      />
+                    </div>
+                  </ViewTransition>
                 </Link>
 
                 {/* Details */}
                 <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
-                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-amber-700">
-                      <span>{tour.category}</span>
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                      <span>{categoryLabel(tour.category)} · {tour.tag}</span>
+                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-slate-600">
+                        {tour.duration}
+                      </span>
                     </div>
 
                     <h2 className="mt-2 text-lg font-bold text-blue-950 group-hover:text-amber-700 transition">
@@ -129,19 +134,20 @@ export default function PackagesPage() {
                   <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3">
                     <Link
                       href={`/packages/${tour.slug}`}
-                      className="text-xs font-bold text-blue-950 hover:text-amber-700"
+                      className="inline-flex min-h-10 items-center text-xs font-bold text-blue-950 hover:text-amber-700"
                     >
                       {t.common.viewDetails} →
                     </Link>
                     <Link
                       href={`/packages/${tour.slug}#enquiry`}
-                      className="rounded-lg bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-blue-950 shadow-2xs transition hover:bg-amber-300"
+                      className="inline-flex min-h-10 items-center rounded-lg bg-amber-400 px-4 text-xs font-bold text-blue-950 shadow-2xs transition hover:bg-amber-300"
                     >
                       {t.common.enquire}
                     </Link>
                   </div>
                 </div>
               </article>
+              </TiltCard>
             ))}
           </div>
         </div>

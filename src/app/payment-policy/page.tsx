@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LegalPage } from "@/components/legal-page";
+import { LegalPage, LegalParagraphs, legalMetadata } from "@/components/legal-page";
 import { PublishedPolicy } from "@/components/published-policy";
+import { legalMessages } from "@/i18n/messages/legal";
+import { getMessages } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Payment Policy", alternates: { canonical: "/payment-policy" } };
+export function generateMetadata(): Promise<Metadata> {
+  return legalMetadata("payment", "/payment-policy");
+}
 
-export default function PaymentPolicyPage() {
+export default async function PaymentPolicyPage() {
+  const m = await getMessages(legalMessages);
   return (
-    <LegalPage title="Payment policy">
-      <PublishedPolicy
-        sections={["payment"]}
-        fallback={<p>Our payment terms for online booking are being finalised and will be published here once approved by Shri Swami Travels.</p>}
-      />
-      <p>See also our <Link href="/cancellation-policy" className="font-semibold text-blue-950 underline">cancellation &amp; refund policy</Link>.</p>
+    <LegalPage page="payment">
+      <PublishedPolicy sections={["payment"]} fallback={<LegalParagraphs paragraphs={m.payment.paragraphs} />} />
+      <p>{m.seeAlso} <Link href="/cancellation-policy" className="font-semibold text-blue-950 underline">{m.cancellationLink}</Link></p>
     </LegalPage>
   );
 }

@@ -1,17 +1,24 @@
 .hero { position: relative; isolation: isolate; display: grid; min-height: max(42rem, calc(100svh - 5.25rem)); overflow: hidden; background: #06152d; color: #fff; }
-.backdrop { position: absolute; z-index: -3; inset: -2rem; transform-origin: center; }
-.image { object-fit: cover; object-position: center; }
+.depth { position: absolute; z-index: -3; inset: 0; will-change: transform; }
+.backdrop { position: absolute; inset: -2rem; transform-origin: center; }
+.wordMask { display: inline-block; overflow: hidden; padding-bottom: .18em; margin-bottom: -.18em; vertical-align: top; }
+.word { display: inline-block; transform-origin: left bottom; }
+.image { object-fit: cover; object-position: center; animation: kenBurns 28s ease-in-out 1.8s infinite alternate; }
+@keyframes kenBurns { from { transform: scale(1) translate3d(0, 0, 0); } to { transform: scale(1.12) translate3d(-2%, -1.5%, 0); } }
 .overlay { position: absolute; z-index: -2; inset: 0; background: radial-gradient(circle at 74% 19%, rgba(251, 191, 36, .21), transparent 27%), linear-gradient(90deg, rgba(3, 15, 37, .94) 0%, rgba(3, 15, 37, .79) 38%, rgba(3, 15, 37, .22) 82%), linear-gradient(0deg, rgba(3, 15, 37, .72), transparent 47%); }
 .grain { position: absolute; z-index: -1; inset: 0; opacity: .18; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"); pointer-events: none; }
-.content { display: flex; width: min(100%, 90rem); min-height: inherit; flex-direction: column; justify-content: center; margin: 0 auto; padding: clamp(7rem, 15vh, 11rem) clamp(1.25rem, 5vw, 5rem) clamp(4.5rem, 9vh, 6.5rem); }
+.content { will-change: transform, opacity; display: flex; width: min(100%, 90rem); min-height: inherit; flex-direction: column; justify-content: center; margin: 0 auto; padding: clamp(7rem, 15vh, 11rem) clamp(1.25rem, 5vw, 5rem) clamp(4.5rem, 9vh, 6.5rem); }
 .copy { max-width: 46rem; }
 .eyebrow { width: fit-content; margin: 0; border: 1px solid rgba(252, 211, 77, .45); border-radius: 999px; background: rgba(8, 33, 74, .42); padding: .5rem .85rem; color: #fde68a; font-size: .69rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; backdrop-filter: blur(12px); }
 .title { max-width: 12ch; margin: 1.3rem 0 0; font-size: clamp(3.5rem, 7.4vw, 7.8rem); font-weight: 800; letter-spacing: -.075em; line-height: .89; text-wrap: balance; }
 .subtitle { max-width: 39rem; margin: 1.7rem 0 0; color: rgb(226 232 240); font-size: clamp(1rem, 1.45vw, 1.18rem); line-height: 1.7; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2.1rem; }
 .primaryCta,.secondaryCta { display: inline-flex; align-items: center; gap: .65rem; border-radius: .28rem; padding: .95rem 1.2rem; font-size: .82rem; font-weight: 800; text-decoration: none; transition: transform .25s ease, background-color .25s ease, color .25s ease, border-color .25s ease; }
-.primaryCta { background: #fbbf24; color: #08214a; box-shadow: 0 15px 35px -15px rgba(251, 191, 36, .9); }
-.primaryCta:hover { background: #fde68a; transform: translateY(-3px); }
+.primaryCta { position: relative; isolation: isolate; overflow: hidden; background: #fbbf24; color: #08214a; box-shadow: 0 15px 35px -15px rgba(251, 191, 36, .9); }
+.primaryCta:hover { background: #fde68a; transform: translateY(-3px); box-shadow: 0 18px 38px -14px rgba(251, 191, 36, .95), 0 0 0 4px rgba(251, 191, 36, .2); }
+.primaryCta::after { position: absolute; z-index: -1; inset: 0 auto 0 -60%; width: 45%; content: ""; background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .75), transparent); transform: skewX(-18deg); pointer-events: none; }
+.primaryCta:hover::after { animation: ctaShine 900ms cubic-bezier(.22,.61,.36,1); }
+@keyframes ctaShine { to { left: 130%; } }
 .secondaryCta { border: 1px solid rgba(255, 255, 255, .55); background: rgba(3, 15, 37, .24); color: #fff; backdrop-filter: blur(12px); }
 .secondaryCta:hover { border-color: #fde68a; background: rgba(255, 255, 255, .14); transform: translateY(-3px); }
 .scroll { display: inline-flex; align-items: center; gap: .8rem; width: fit-content; margin-top: auto; padding-top: 5rem; color: rgba(255,255,255,.72); font-size: .64rem; font-weight: 800; letter-spacing: .17em; text-decoration: none; text-transform: uppercase; }
@@ -19,4 +26,7 @@
 .scroll i::after { position: absolute; top: .48rem; left: 50%; width: .22rem; height: .48rem; border-radius: 999px; background: #fcd34d; content: ""; transform: translateX(-50%); animation: scrollCue 1.8s ease-in-out infinite; }
 @keyframes scrollCue { 0%,100% { transform: translate(-50%, 0); opacity: 1; } 65% { transform: translate(-50%, .82rem); opacity: .18; } }
 @media (max-width: 767px) { .hero { min-height: max(39rem, calc(100svh - 4.1rem)); } .backdrop { inset: -1rem; } .image { object-position: 58% center; } .overlay { background: linear-gradient(90deg, rgba(3, 15, 37, .92), rgba(3, 15, 37, .54)), linear-gradient(0deg, rgba(3, 15, 37, .77), transparent 50%); } .content { padding-top: 5.5rem; padding-bottom: 2.3rem; } .title { max-width: 10ch; font-size: clamp(3.35rem, 15vw, 4.9rem); } .subtitle { margin-top: 1.2rem; font-size: .98rem; line-height: 1.6; } .actions { margin-top: 1.65rem; } .primaryCta,.secondaryCta { padding: .88rem 1rem; } .scroll { padding-top: 3.25rem; } }
-@media (prefers-reduced-motion: reduce) { .backdrop { transform: scale(1.03) !important; } .scroll i::after { animation: none; } .hero [data-hero-eyebrow],.hero [data-hero-title],.hero [data-hero-subtitle],.hero [data-hero-actions],.hero [data-hero-scroll] { opacity: 1 !important; transform: none !important; } }
+@media (prefers-reduced-motion: reduce) { .image { animation: none; } .backdrop { transform: scale(1.03) !important; } .scroll i::after { animation: none; } .hero [data-hero-eyebrow],.hero [data-hero-title],.hero [data-hero-word],.hero [data-hero-subtitle],.hero [data-hero-actions],.hero [data-hero-scroll] { opacity: 1 !important; transform: none !important; } }
+/* Devanagari has marks above and below the letters, so give the headline more line room. */
+.title:lang(hi),.title:lang(mr) { line-height: 1.22; font-size: clamp(3rem, 6.2vw, 6.4rem); }
+.title:lang(hi) .wordMask,.title:lang(mr) .wordMask { padding: .12em 0 .2em; margin: -.12em 0 -.2em; }

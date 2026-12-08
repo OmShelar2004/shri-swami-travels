@@ -1,21 +1,27 @@
 .slider { isolation: isolate; min-height: calc(100svh - 5.25rem); overflow: hidden; background: #06152d; color: white; }
 .background, .backgroundImage, .veil { position: absolute; inset: 0; }
 .background { z-index: -2; overflow: hidden; }
+/* The slow background motion runs alongside the slide-in/out animations, so it keeps going after
+   a slide change: slides move with `translate`, the motion uses `scale` (wide screens) or
+   `object-position` (phones, see the media query at the end), and the two combine instead of
+   replacing each other. (Animation names are written out rather than kept in a CSS variable,
+   because CSS Modules renames them and would not rename a variable's value.) */
 .backgroundImage { object-fit: cover; animation: imageDrift 14s ease-out both; }
-.backgroundEnterForward { animation: backgroundEnterForward 850ms cubic-bezier(.22,.61,.36,1) both; }
+.backgroundEnterForward { animation: backgroundEnterForward 850ms cubic-bezier(.22,.61,.36,1) both, imageDrift 14s ease-out both; }
 .backgroundExitForward { animation: backgroundExitForward 850ms cubic-bezier(.22,.61,.36,1) both; }
-.backgroundEnterBackward { animation: backgroundEnterBackward 850ms cubic-bezier(.22,.61,.36,1) both; }
+.backgroundEnterBackward { animation: backgroundEnterBackward 850ms cubic-bezier(.22,.61,.36,1) both, imageDrift 14s ease-out both; }
 .backgroundExitBackward { animation: backgroundExitBackward 850ms cubic-bezier(.22,.61,.36,1) both; }
 .veil { z-index: -1; background: radial-gradient(circle at 80% 18%, rgba(251,191,36,.16), transparent 27%), linear-gradient(90deg, rgba(3,14,34,.88), rgba(3,14,34,.6) 45%, rgba(3,14,34,.24)), linear-gradient(0deg, rgba(3,14,34,.68), transparent 54%); }
 .content { position: relative; display: grid; min-height: calc(100svh - 5.25rem); grid-template-columns: minmax(0, 1fr) minmax(18rem, 30rem); align-items: end; gap: 2rem; max-width: 90rem; margin: auto; padding: clamp(3.5rem, 9vh, 7rem) clamp(1.25rem, 5vw, 5rem) clamp(2rem, 5vh, 4rem); }
-.copy { max-width: 43rem; align-self: center; padding-top: 2rem; }
+.copy { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; max-width: 43rem; padding-top: 2rem; }
+.copy > .eyebrow { margin-top: auto; }
 .eyebrow { color: #fbbf24; font-size: .7rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }
 .titleWrap { min-height: clamp(8rem, 17vw, 15rem); overflow: hidden; margin-top: .7rem; }
 .title { margin: 0; max-width: 11ch; font-size: clamp(3.25rem, 7.1vw, 7.25rem); font-weight: 800; letter-spacing: -.075em; line-height: .94; text-wrap: balance; animation: titleArrive 680ms cubic-bezier(.22,.61,.36,1) both; }
 .summary { max-width: 35rem; margin: 1.75rem 0 0; color: rgb(226 232 240); font-size: clamp(.94rem, 1.3vw, 1.1rem); line-height: 1.7; animation: riseIn 600ms 115ms cubic-bezier(.22,.61,.36,1) both; }
 .cta { display: inline-flex; align-items: center; gap: .65rem; margin-top: 1.75rem; border-radius: .25rem; background: #fbbf24; padding: .85rem 1.15rem; color: #09204a; font-size: .83rem; font-weight: 800; text-decoration: none; transition: transform .25s ease, background-color .25s ease; animation: riseIn 600ms 210ms cubic-bezier(.22,.61,.36,1) both; }
 .cta:hover { background: #fde68a; transform: translateY(-2px); box-shadow: 0 12px 28px -12px rgba(251,191,36,.75); }
-.footer { display: flex; align-items: center; gap: 1rem; margin-top: clamp(3rem, 11vh, 8rem); animation: riseIn 600ms 280ms cubic-bezier(.22,.61,.36,1) both; }
+.footer { display: flex; align-items: center; gap: 1rem; margin-top: auto; padding-top: clamp(3rem, 11vh, 8rem); animation: riseIn 600ms 280ms cubic-bezier(.22,.61,.36,1) both; }
 .counter { min-width: 4rem; font-size: .76rem; font-weight: 800; letter-spacing: .12em; }
 .progress { width: min(16vw, 9rem); height: 2px; overflow: hidden; background: rgba(255,255,255,.33); }
 .progress span { display: block; height: 100%; background: #fbbf24; transition: width 650ms cubic-bezier(.22,.61,.36,1); }
@@ -35,17 +41,27 @@
 .cardText { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: end; padding: .85rem 1rem; }
 .cardText small { color: #fcd34d; font-size: .62rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 .cardText strong { margin-top: .18rem; font-size: 1rem; }
-.dots { display: flex; gap: .45rem; margin-top: 1rem; }
-.dot { width: .45rem; height: .45rem; padding: 0; border: 0; border-radius: 999px; background: rgba(255,255,255,.45); cursor: pointer; transition: width .3s, background .3s; }
-.dotActive { width: 1.5rem; background: #fbbf24; }
-@keyframes backgroundEnterForward { from { transform: translateX(100%) scale(1.04); } to { transform: translateX(0) scale(1.035); } }
-@keyframes backgroundExitForward { from { transform: translateX(0) scale(1.035); } to { transform: translateX(-22%) scale(1.035); } }
-@keyframes backgroundEnterBackward { from { transform: translateX(-100%) scale(1.04); } to { transform: translateX(0) scale(1.035); } }
-@keyframes backgroundExitBackward { from { transform: translateX(0) scale(1.035); } to { transform: translateX(22%) scale(1.035); } }
-@keyframes imageDrift { from { transform: scale(1.035); } to { transform: scale(1.1); } }
+.dots { display: flex; flex-wrap: wrap; gap: 0; margin: .4rem -.55rem 0; }
+/* Each dot is an invisible, finger-sized button with the small visible dot drawn inside it by
+   ::after. (Colouring only the button's middle with background-clip is ignored by some browsers,
+   which then paint the whole tap area as a big grey block.) appearance: none stops iPhones
+   drawing their own grey button box. */
+.dot { appearance: none; -webkit-appearance: none; position: relative; width: 1.55rem; height: 2.25rem; padding: 0; border: 0; background: transparent; cursor: pointer; transition: width .3s; }
+.dot::after { position: absolute; top: 50%; left: .55rem; width: .45rem; height: .45rem; border-radius: 999px; background-color: rgba(255,255,255,.45); content: ""; transform: translateY(-50%); transition: width .3s, background-color .3s; }
+.dot:hover::after, .dot:focus-visible::after { background-color: rgba(255,255,255,.8); }
+.dotActive { width: 2.6rem; }
+.dotActive::after, .dotActive:hover::after { width: 1.5rem; background-color: #fbbf24; }
+@keyframes backgroundEnterForward { from { translate: 100% 0; } to { translate: 0 0; } }
+@keyframes backgroundExitForward { from { translate: 0 0; } to { translate: -22% 0; } }
+@keyframes backgroundEnterBackward { from { translate: -100% 0; } to { translate: 0 0; } }
+@keyframes backgroundExitBackward { from { translate: 0 0; } to { translate: 22% 0; } }
+@keyframes imageDrift { from { scale: 1.035; } to { scale: 1.1; } }
+/* Phones: the wide photo is much wider than the screen, so it pans slowly from side to side to
+   show all of it, without any extra zoom. */
+@keyframes imagePan { 0%, 100% { object-position: 50% 50%; } 25% { object-position: 0% 50%; } 75% { object-position: 100% 50%; } }
 @keyframes titleArrive { from { opacity: 0; transform: translateY(105%); } to { opacity: 1; transform: translateY(0); } }
 @keyframes riseIn { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: translateY(0); } }
 @keyframes cardRailForward { from { opacity: 0; transform: translateX(5rem); } to { opacity: 1; transform: translateX(0); } }
 @keyframes cardRailBackward { from { opacity: 0; transform: translateX(-5rem); } to { opacity: 1; transform: translateX(0); } }
-@media (max-width: 767px) { .slider,.content { min-height: calc(100svh - 4.1rem); } .content { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 1.5rem; padding-top: 3.25rem; } .copy { padding-top: 0; } .titleWrap { min-height: clamp(6.2rem, 30vw, 9.5rem); overflow: hidden; } .title { max-width: 13ch; font-size: clamp(3.1rem, 14vw, 4.75rem); } .summary { margin-top: 1.15rem; line-height: 1.55; } .footer { margin-top: 2rem; } .previews { width: 100%; padding-bottom: 0; } .rail { grid-auto-columns: minmax(6rem, 1fr); gap: .5rem; } .card { height: 6.5rem; } .cardText { padding: .45rem .5rem; } .cardText small { display: none; } .cardText strong { font-size: .68rem; line-height: 1.1; } .dots { margin-top: .75rem; } }
+@media (max-width: 767px) { .backgroundImage { animation: imagePan 26s ease-in-out infinite; } .backgroundEnterForward { animation: backgroundEnterForward 850ms cubic-bezier(.22,.61,.36,1) both, imagePan 26s ease-in-out infinite; } .backgroundEnterBackward { animation: backgroundEnterBackward 850ms cubic-bezier(.22,.61,.36,1) both, imagePan 26s ease-in-out infinite; } .slider,.content { min-height: calc(100svh - 4.1rem); } .content { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 1.5rem; padding-top: 3.25rem; } .copy { flex: 1; padding-top: 0; } .titleWrap { min-height: clamp(6.2rem, 30vw, 9.5rem); overflow: hidden; } .title { max-width: 13ch; font-size: clamp(3.1rem, 14vw, 4.75rem); } .summary { margin-top: 1.15rem; line-height: 1.55; } .footer { padding-top: 2rem; } .previews { width: 100%; padding-bottom: 0; } .rail { grid-auto-columns: minmax(6rem, 1fr); gap: .5rem; } .card { height: 6.5rem; } .cardText { padding: .45rem .5rem; } .cardText small { display: none; } .cardText strong { font-size: .68rem; line-height: 1.1; } .dots { margin-top: .2rem; } }
 @media (prefers-reduced-motion: reduce) { .backgroundImage,.backgroundEnterForward,.backgroundExitForward,.backgroundEnterBackward,.backgroundExitBackward,.title,.summary,.cta,.footer,.rail { animation: none; } .progress span,.cta,.control,.card { transition: none; } }
