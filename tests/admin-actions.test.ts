@@ -2,13 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   user: null as { id: string; email: string } | null,
+  level: "aal2" as "aal1" | "aal2",
   admin: null as { role: string; is_active: boolean } | null,
   rpc: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: state.user }, error: null }) },
+    auth: {
+      getUser: async () => ({ data: { user: state.user }, error: null }),
+      mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: state.level, nextLevel: "aal2" }, error: null }) },
+    },
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.admin, error: null }) }) }) }),
     rpc: state.rpc,
   }),
@@ -34,6 +38,7 @@ describe("admin action authorisation", () => {
   beforeEach(() => {
     state.user = null;
     state.admin = null;
+    state.level = "aal2";
     state.rpc.mockReset();
     state.rpc.mockResolvedValue({ data: null, error: null });
   });
@@ -54,6 +59,15 @@ describe("admin action authorisation", () => {
     state.user = { id, email: "staff@example.com" };
     state.admin = { role: "OWNER", is_active: false };
     expect((await decideCancellationAction(idle, decideForm())).status).toBe("error");
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses an owner who has not entered their two-step code yet", async () => {
+    state.user = { id, email: "owner@example.com" };
+    state.admin = { role: "OWNER", is_active: true };
+    state.level = "aal1";
+    expect((await publishVersionAction(idle, publishForm())).status).toBe("error");
+    expect((await saveDraftAction(idle, form({ versionId: id }))).status).toBe("error");
     expect(state.rpc).not.toHaveBeenCalled();
   });
 

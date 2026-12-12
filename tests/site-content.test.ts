@@ -5,6 +5,7 @@ import type { SiteEdits, TourEdit, TourText } from "@/features/content/content-t
 // Admin actions: mocked Supabase session and tables.
 const state = vi.hoisted(() => ({
   user: null as { id: string; email: string } | null,
+  level: "aal2" as "aal1" | "aal2",
   admin: null as { role: string; is_active: boolean } | null,
   writes: [] as { table: string; op: string; value: unknown }[],
   existing: null as unknown,
@@ -13,7 +14,10 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: state.user }, error: null }) },
+    auth: {
+      getUser: async () => ({ data: { user: state.user }, error: null }),
+      mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: state.level, nextLevel: "aal2" }, error: null }) },
+    },
     from: (table: string) => {
       const result = () => ({ error: state.failWrite ? { message: "boom" } : null });
       return {
