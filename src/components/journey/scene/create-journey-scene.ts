@@ -147,7 +147,7 @@ export function createJourneyScene({ container, stops, quality, onFrame, onConte
     const back = (24 + bend * 70) * framing;
     const height = (8.5 + bend * 80) * framing;
     cameraPosition.copy(busPoint).addScaledVector(heading, -back).addScaledVector(up, height);
-    lookTarget.copy(busPoint).addScaledVector(heading, 18).addScaledVector(up, 1.2);
+    lookTarget.copy(busPoint).addScaledVector(heading, lookAhead).addScaledVector(up, 1.2);
 
     // As the coach reaches a hoarding, the camera drops in closer and turns to read it face on.
     for (const hoarding of hoardings.hoardings) {
@@ -155,7 +155,7 @@ export function createJourneyScene({ container, stops, quality, onFrame, onConte
       if (weight > 0.001 && hoarding !== finalBoard) {
         blendPosition.copy(busPoint).addScaledVector(heading, -15 * framing).addScaledVector(up, 5.5 * framing);
         cameraPosition.lerp(blendPosition, weight * 0.65);
-        lookTarget.lerp(hoarding.center, weight * 0.62);
+        lookTarget.lerp(hoarding.center, weight * hoardingTurn);
       }
     }
 
@@ -190,8 +190,12 @@ export function createJourneyScene({ container, stops, quality, onFrame, onConte
     camera.aspect = width / height;
     // Portrait screens get a wider lens so the road and hoardings still fit.
     camera.fov = camera.aspect < 1 ? 64 : camera.aspect < 1.4 ? 55 : 48;
-    // Narrow screens see less to the sides, so the camera also stands further back.
-    framing = camera.aspect < 0.8 ? 1.45 : camera.aspect < 1.4 ? 1.2 : 1;
+    // Narrow screens see less to the sides. Phones (portrait) keep the camera close so the coach
+    // and hoarding text stay big, and turn further towards each hoarding so it is not cut off.
+    framing = camera.aspect < 0.8 ? 1.1 : camera.aspect < 1.4 ? 1.2 : 1;
+    hoardingTurn = camera.aspect < 0.8 ? 0.72 : 0.62;
+    // Aiming less far ahead lifts the coach above the caption card at the bottom of a phone screen.
+    lookAhead = camera.aspect < 0.8 ? 7 : 18;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
     showDebug();
@@ -200,6 +204,10 @@ export function createJourneyScene({ container, stops, quality, onFrame, onConte
   }
 
   let framing = 1;
+  /** How far the camera turns from the road to a hoarding as the coach passes it (0 to 1). */
+  let hoardingTurn = 0.62;
+  /** How far ahead of the coach the camera aims, in metres. */
+  let lookAhead = 18;
   let target = 0;
   let shown = 0;
   let active = true;
