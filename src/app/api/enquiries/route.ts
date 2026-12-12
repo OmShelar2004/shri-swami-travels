@@ -2,16 +2,13 @@ import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { enquiryRequestSchema } from "@/features/enquiries/enquiry-schema";
 import { siteConfig } from "@/config/site";
+import { takeRateLimitToken } from "@/lib/rate-limit";
 
 const serviceLabels = {
   tour: "Tour Package",
   vehicle: "Vehicle Rental",
   general: "General Trip",
 } as const;
-
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT_MAX_REQUESTS = 5;
-const attemptsByClient = new Map<string, { count: number; resetAt: number }>();
 
 function json(body: object, status: number, headers?: HeadersInit) {
   return NextResponse.json(body, {
@@ -28,26 +25,6 @@ function hasAllowedOrigin(request: Request) {
   return origin === requestOrigin || origin === siteConfig.siteUrl;
 }
 
-function takeRateLimitToken(request: Request) {
-  const clientId = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    ?? request.headers.get("x-real-ip")
-    ?? "unknown";
-  const now = Date.now();
-  const current = attemptsByClient.get(clientId);
-
-  if (!current || current.resetAt <= now) {
-    attemptsByClient.set(clientId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return { allowed: true, retryAfter: 0 };
-  }
-
-  if (current.count >= RATE_LIMIT_MAX_REQUESTS) {
-    return { allowed: false, retryAfter: Math.ceil((current.resetAt - now) / 1000) };
-  }
-
-  current.count += 1;
-  return { allowed: true, retryAfter: 0 };
-}
-
 export async function POST(request: Request) {
   if (!hasAllowedOrigin(request)) {
     return json({ error: "This request was rejected." }, 403);
@@ -57,12 +34,12 @@ export async function POST(request: Request) {
     return json({ error: "Please submit the enquiry form again." }, 415);
   }
 
-  const rateLimit = takeRateLimitToken(request);
+  const rateLimit = await takeRateLimitToken("enquiry", request);
   if (!rateLimit.allowed) {
     return json(
       { error: "Too many enquiries were sent. Please wait a few minutes or contact us on WhatsApp." },
       429,
-      { "Retry-After": String(rateLimit.retryAfter) },
+      { "Retry-After": String(rateLimit.retryAfterSeconds) },
     );
   }
 

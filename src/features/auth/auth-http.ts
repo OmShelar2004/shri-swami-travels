@@ -1,3 +1,4 @@
+import { takeRateLimitToken } from "@/lib/rate-limit";
 import type { z } from "zod";
 import { siteConfig } from "@/config/site";
 import { hasAllowedOrigin, jsonResponse } from "@/features/bookings/booking-http";
@@ -54,28 +55,6 @@ export function mapSupabaseError(error: SupabaseAuthError, { sendsEmail = false 
   return "UNAVAILABLE";
 }
 
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT_MAX_REQUESTS = 20;
-const attemptsByClient = new Map<string, { count: number; resetAt: number }>();
-
-/** Best-effort per-IP limit for sign-in forms on this server instance; Supabase adds its own limits. */
-export function takeAuthRateLimitToken(request: Request, now = Date.now()) {
-  const clientId = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    ?? request.headers.get("x-real-ip")
-    ?? "unknown";
-  if (attemptsByClient.size > 10_000) {
-    for (const [key, entry] of attemptsByClient) if (entry.resetAt <= now) attemptsByClient.delete(key);
-  }
-  const current = attemptsByClient.get(clientId);
-  if (!current || current.resetAt <= now) {
-    attemptsByClient.set(clientId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  if (current.count >= RATE_LIMIT_MAX_REQUESTS) return false;
-  current.count += 1;
-  return true;
-}
-
 const MAX_AUTH_REQUEST_BYTES = 8_000;
 
 /**
@@ -91,7 +70,7 @@ export async function readAuthRequest<S extends z.ZodType>(
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
     return { response: authError("INVALID_REQUEST") };
   }
-  if (!takeAuthRateLimitToken(request)) return { response: authError("RATE_LIMITED") };
+  if (!(await takeRateLimitToken("auth", request)).allowed) return { response: authError("RATE_LIMITED") };
 
   const text = await request.text();
   if (text.length > MAX_AUTH_REQUEST_BYTES) return { response: authError("INVALID_REQUEST") };

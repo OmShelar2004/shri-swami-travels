@@ -1,10 +1,10 @@
+import { takeRateLimitToken } from "@/lib/rate-limit";
 import { getBookingRequestContext } from "@/features/bookings/booking-context";
 import { BookingError } from "@/features/bookings/booking-errors";
 import {
   bookingErrorResponse,
   hasAllowedOrigin,
   jsonResponse,
-  takeBookingRateLimitToken,
 } from "@/features/bookings/booking-http";
 import { requestCustomerCancellation } from "@/features/bookings/booking-service";
 import { toApiStatus } from "@/features/bookings/booking-status";
@@ -18,7 +18,7 @@ export async function POST(request: Request, context: { params: Promise<{ refere
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
     return bookingErrorResponse(new BookingError("INVALID_REQUEST"));
   }
-  if (!takeBookingRateLimitToken(request)) return bookingErrorResponse(new BookingError("BOOKING_RATE_LIMITED"));
+  if (!(await takeRateLimitToken("booking", request)).allowed) return bookingErrorResponse(new BookingError("BOOKING_RATE_LIMITED"));
 
   try {
     const { reference } = await context.params;
