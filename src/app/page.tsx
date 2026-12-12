@@ -30,15 +30,15 @@ export default function Home() {
   const renderServiceIcon = (iconName: string) => {
     switch (iconName) {
       case "mountain":
-        return <MountainIcon className="h-6 w-6 text-amber-400" />;
+        return <MountainIcon className="h-6 w-6" />;
       case "temple":
-        return <TempleIcon className="h-6 w-6 text-amber-400" />;
+        return <TempleIcon className="h-6 w-6" />;
       case "compass":
-        return <CompassIcon className="h-6 w-6 text-amber-400" />;
+        return <CompassIcon className="h-6 w-6" />;
       case "bus":
-        return <BusIcon className="h-6 w-6 text-amber-400" />;
+        return <BusIcon className="h-6 w-6" />;
       default:
-        return <ShieldCheckIcon className="h-6 w-6 text-amber-400" />;
+        return <ShieldCheckIcon className="h-6 w-6" />;
     }
   };
 
