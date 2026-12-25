@@ -71,4 +71,4 @@ development or test environment to try the full flow.
 
 `/book` lists packages from `src/config/content.ts`. Departures appear only when a
 **published** `tour_packages` row in Supabase has the **same slug**, with an open departure
-and an active pricing rule.
+and an active pricing rule. Adding a group date at `/admin/departures` creates all three.
