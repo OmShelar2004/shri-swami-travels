@@ -104,7 +104,11 @@ Customers can read only their own snapshot.
 - **Refunds** (`admin_create_refund`, `admin_update_refund_status`): recorded against a captured
   payment, never more than the approved amount or the payment (so a double click cannot refund
   twice), then marked refunded (with the provider reference) or failed (with a reason).
-  Real refunds need captured payments, which arrive with Milestone 4 (Razorpay).
+  `admin_create_split_refund` records the whole amount in one step: when the customer paid an
+  advance and a balance, it creates one refund per payment, using the payment with the most
+  money left first. Recording never sends money: make the refunds in the Razorpay dashboard.
+  When a refund is marked refunded, the booking's payment status becomes `PARTIALLY_REFUNDED`,
+  or `REFUNDED` once everything paid has been returned.
 
 ## Where customers see the terms
 

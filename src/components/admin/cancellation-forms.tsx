@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import {
   createRefundAction,
+  createSplitRefundAction,
   decideCancellationAction,
   recordCustomerDecisionAction,
   startCompanyCancellationAction,
@@ -102,21 +103,49 @@ export function CompanyCancellationForm({ departures }: { departures: { id: stri
   );
 }
 
+/** One click for the whole refund; `parts` previews how it is divided over the customer's payments. */
+export function SplitRefundForm({ requestId, parts, remainingPaise }: {
+  requestId: string; parts: { id: string; label: string; amountPaise: number }[]; remainingPaise: number;
+}) {
+  const [state, action, pending] = useActionState(createSplitRefundAction, idleActionState);
+  return (
+    <form action={action} className={card}>
+      <input type="hidden" name="requestId" value={requestId} />
+      <input type="hidden" name="amountPaise" value={remainingPaise} />
+      <h2 className="text-lg font-bold text-blue-950">Record the refund: ₹{toRupees(remainingPaise)}</h2>
+      <p className="text-sm text-slate-600">
+        {parts.length > 1
+          ? "The customer paid in more than one payment, so the refund is split. In Razorpay, refund these amounts on these payments:"
+          : "In Razorpay, refund this amount on this payment:"}
+      </p>
+      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm">
+        {parts.map((part) => (
+          <li key={part.id} className="px-4 py-2"><span className="font-semibold">₹{toRupees(part.amountPaise)}</span> from the payment of {part.label}</li>
+        ))}
+      </ul>
+      <p className="text-sm text-slate-600">Recording does not send any money. A second click cannot refund twice.</p>
+      <ActionMessage state={state} />
+      <button disabled={pending} className={primary}>{pending ? "Saving…" : "Record refund"}</button>
+    </form>
+  );
+}
+
+/** Manual alternative: choose the payment and the amount. */
 export function CreateRefundForm({ requestId, payments, remainingPaise }: {
-  requestId: string; payments: { id: string; label: string }[]; remainingPaise: number;
+  requestId: string; payments: { id: string; label: string; availablePaise: number }[]; remainingPaise: number;
 }) {
   const [state, action, pending] = useActionState(createRefundAction, idleActionState);
   return (
     <form action={action} className={card}>
       <input type="hidden" name="requestId" value={requestId} />
-      <h2 className="text-lg font-bold text-blue-950">Record a refund</h2>
+      <h2 className="text-lg font-bold text-blue-950">Record a refund on one payment</h2>
       <p className="text-sm text-slate-600">
         Refund to the original payment wherever possible. Still to refund: ₹{toRupees(remainingPaise)}. The system refuses anything
         above the approved amount, so a second click cannot refund twice.
       </p>
       {payments.length === 0 ? (
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          No captured payment exists for this booking yet. Online payments arrive with Milestone 4 (Razorpay).
+          This booking has no captured payment with money left to refund.
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -126,7 +155,7 @@ export function CreateRefundForm({ requestId, payments, remainingPaise }: {
             </select>
           </label>
           <label className={label}>Amount (₹)
-            <input name="amountRupees" inputMode="decimal" required defaultValue={toRupees(remainingPaise)} className={input} />
+            <input name="amountRupees" inputMode="decimal" required defaultValue={toRupees(Math.min(remainingPaise, payments[0].availablePaise))} className={input} />
           </label>
         </div>
       )}

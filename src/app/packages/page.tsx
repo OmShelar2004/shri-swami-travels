@@ -7,6 +7,7 @@ import { TiltCard } from "@/components/motion/tilt-card";
 import { PageHero } from "@/components/page-hero";
 import { SiteLayout } from "@/components/site-layout";
 import { useContent, useLanguage, useMessages } from "@/context/language-context";
+import { isOnlineBookingEnabled } from "@/features/bookings/online-booking";
 import { packagesMessages } from "@/i18n/messages/packages";
 
 const filters = [
@@ -25,6 +26,7 @@ export default function PackagesPage() {
   const { t } = useLanguage();
   const m = useMessages(packagesMessages);
   const { toursPagePackages, categoryLabel } = useContent();
+  const bookingOpen = isOnlineBookingEnabled();
   const [activeFilter, setActiveFilter] = useState<FilterType>("All");
 
   const filteredPackages =
@@ -130,20 +132,32 @@ export default function PackagesPage() {
                     )}
                   </div>
 
-                  {/* Individual Enquire & View actions */}
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3">
+                  {/* View, Enquire and Book actions (Book only while online booking is on) */}
+                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
                     <Link
                       href={`/packages/${tour.slug}`}
                       className="inline-flex min-h-10 items-center text-xs font-bold text-blue-950 hover:text-amber-700"
                     >
                       {t.common.viewDetails} →
                     </Link>
-                    <Link
-                      href={`/booking?tour=${tour.slug}`}
-                      className="inline-flex min-h-10 items-center rounded-lg bg-amber-400 px-4 text-xs font-bold text-blue-950 shadow-2xs transition hover:bg-amber-300"
-                    >
-                      {t.common.enquire}
-                    </Link>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Link
+                        href={`/booking?tour=${tour.slug}`}
+                        className={`inline-flex min-h-10 items-center rounded-lg px-3 text-xs font-bold text-blue-950 transition ${
+                          bookingOpen ? "border border-slate-300 bg-white hover:bg-slate-50" : "bg-amber-400 shadow-2xs hover:bg-amber-300"
+                        }`}
+                      >
+                        {t.common.enquire}
+                      </Link>
+                      {bookingOpen && (
+                        <Link
+                          href={`/book?package=${encodeURIComponent(tour.slug)}`}
+                          className="inline-flex min-h-10 items-center rounded-lg bg-amber-400 px-3 text-xs font-bold text-blue-950 shadow-2xs transition hover:bg-amber-300"
+                        >
+                          {m.bookNow}
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>

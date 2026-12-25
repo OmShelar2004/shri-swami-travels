@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookingStatusPill } from "@/components/admin/booking-status-pill";
 import { getBooking } from "@/features/admin/dashboard-data";
-import { bookingStatusLabels } from "@/features/admin/dashboard-model";
+import { bookingStatusLabels, paymentStatusLabels } from "@/features/admin/dashboard-model";
 import { requireAdminPage } from "@/features/admin/admin-session";
 import { BOOKING_REFERENCE_PATTERN } from "@/features/bookings/booking-service";
 import { formatInr, formatIstDate, formatIstDateTime } from "@/features/bookings/format";
@@ -64,6 +64,7 @@ export default async function AdminBookingPage({ params }: { params: Promise<{ r
             <dt className="text-slate-500">Due at booking</dt><dd>{formatInr(booking.initialAmountDuePaise)}</dd>
             {booking.balanceAmountDuePaise > 0 && (<><dt className="text-slate-500">Balance</dt><dd>{formatInr(booking.balanceAmountDuePaise)} by {formatIstDateTime(booking.balanceDueAt)}</dd></>)}
             <dt className="text-slate-500">Paid</dt><dd className="font-semibold">{formatInr(booking.amountPaidPaise)}</dd>
+            <dt className="text-slate-500">Payment status</dt><dd>{paymentStatusLabels[booking.paymentStatus] ?? booking.paymentStatus}</dd>
             <dt className="text-slate-500">Outstanding</dt><dd>{formatInr(booking.outstandingAmountPaise)}</dd>
             {booking.status === "PENDING_PAYMENT" && (<><dt className="text-slate-500">Seats held until</dt><dd>{formatIstDateTime(booking.holdExpiresAt)}</dd></>)}
           </dl>

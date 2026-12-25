@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { CreateRefundForm, CustomerDecisionForm, DecisionForm, UpdateRefundForm } from "@/components/admin/cancellation-forms";
+import { CreateRefundForm, CustomerDecisionForm, DecisionForm, SplitRefundForm, UpdateRefundForm } from "@/components/admin/cancellation-forms";
 import { requireAdminPage } from "@/features/admin/admin-session";
 import { formatInr, formatIstDateTime } from "@/features/bookings/format";
 import { cancellationStatusLabels, getCancellationRequest } from "@/features/policies/cancellation-admin-data";
+import { planRefundSplit, refundablePayments } from "@/features/policies/refund-split";
 
 export const metadata: Metadata = { title: "Cancellation request" };
 
@@ -22,6 +23,15 @@ export default async function CancellationRequestPage({ params }: { params: Prom
   const company = request.initiatedBy === "COMPANY";
   const refundedOrPending = request.refunds.filter((refund) => refund.status !== "FAILED").reduce((sum, refund) => sum + refund.amountPaise, 0);
   const remaining = Math.max((request.approvedRefundPaise ?? 0) - refundedOrPending, 0);
+  const payments = refundablePayments(request.payments, request.refunds).map((payment) => ({
+    ...payment,
+    label: `${formatInr(payment.amountPaise)}${payment.providerPaymentId ? ` · ${payment.providerPaymentId}` : ""} · ${formatIstDateTime(payment.capturedAt)}`,
+  }));
+  const split = planRefundSplit(payments, remaining);
+  const refundSource = (paymentId: string) => {
+    const payment = request.payments.find((item) => item.id === paymentId);
+    return payment ? ` from the ${formatInr(payment.amountPaise)} payment${payment.providerPaymentId ? ` (${payment.providerPaymentId})` : ""}` : "";
+  };
 
   return (
     <div className="space-y-8">
@@ -86,7 +96,7 @@ export default async function CancellationRequestPage({ params }: { params: Prom
               <ul className="mt-3 divide-y divide-slate-100 text-sm">
                 {request.refunds.map((refund) => (
                   <li key={refund.id} className="py-3">
-                    <p><span className="font-semibold">{formatInr(refund.amountPaise)}</span> · {refundStatusLabels[refund.status] ?? refund.status}
+                    <p><span className="font-semibold">{formatInr(refund.amountPaise)}</span>{refundSource(refund.paymentId)} · {refundStatusLabels[refund.status] ?? refund.status}
                       {refund.providerRefundId ? ` · ref ${refund.providerRefundId}` : ""}{refund.completedAt ? ` · ${formatIstDateTime(refund.completedAt)}` : ""}
                       {refund.failureReason ? ` · ${refund.failureReason}` : ""}</p>
                     {refund.status === "PENDING" && <UpdateRefundForm requestId={request.id} refundId={refund.id} />}
@@ -96,11 +106,19 @@ export default async function CancellationRequestPage({ params }: { params: Prom
             )}
           </div>
           {(request.status === "APPROVED" || request.status === "PROCESSING") && remaining > 0 && (
-            <CreateRefundForm requestId={request.id} remainingPaise={remaining}
-              payments={request.payments.filter((payment) => payment.status === "CAPTURED").map((payment) => ({
-                id: payment.id,
-                label: `${formatInr(payment.amountPaise)}${payment.providerPaymentId ? ` · ${payment.providerPaymentId}` : ""} · ${formatIstDateTime(payment.capturedAt)}`,
-              }))} />
+            <>
+              {split && (
+                <SplitRefundForm requestId={request.id} remainingPaise={remaining}
+                  parts={split.map((part) => ({ id: part.payment.id, label: part.payment.label, amountPaise: part.amountPaise }))} />
+              )}
+              <details open={!split}>
+                <summary className="cursor-pointer text-sm font-semibold text-blue-900">Choose the payment and amount myself</summary>
+                <div className="mt-3">
+                  <CreateRefundForm requestId={request.id} remainingPaise={remaining}
+                    payments={payments.map(({ id, label, availablePaise }) => ({ id, label, availablePaise }))} />
+                </div>
+              </details>
+            </>
           )}
         </section>
       )}
