@@ -2,6 +2,14 @@ import type { BookingStatus } from "@/features/bookings/booking-status";
 
 /** Pure helpers for the read-only admin dashboard (no database access here). */
 
+export const paymentStatusLabels: Record<string, string> = {
+  UNPAID: "Unpaid",
+  PARTIALLY_PAID: "Partly paid",
+  PAID: "Paid",
+  PARTIALLY_REFUNDED: "Partly refunded",
+  REFUNDED: "Refunded",
+};
+
 export const bookingStatusLabels: Record<string, string> = {
   PENDING_PAYMENT: "Awaiting payment",
   HOLD_LAPSED: "Hold lapsed (unpaid)",

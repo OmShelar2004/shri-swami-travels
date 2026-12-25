@@ -96,6 +96,24 @@ export async function startCompanyCancellationAction(_previous: ActionState, for
   redirect(`/admin/cancellations/${requestId}`);
 }
 
+/** Records everything still to refund, split across the booking's payments by the database. */
+export async function createSplitRefundAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await adminOrNull();
+  if (!session) return failed(policyErrorMessage("SST_FORBIDDEN"));
+  const requestId = uuid.safeParse(formData.get("requestId"));
+  const amount = Number(formData.get("amountPaise"));
+  if (!requestId.success || !Number.isSafeInteger(amount) || amount <= 0) return failed("This refund could not be identified. Reload the page.");
+
+  const { data: parts, error } = await session.supabase.rpc("admin_create_split_refund", {
+    p_cancellation_request_id: requestId.data,
+    p_amount_paise: amount,
+  });
+  if (error) return failed(policyErrorMessage(error.message));
+  return done(requestId.data, parts === 1
+    ? "Refund recorded as pending. Mark it refunded once the payment provider confirms it."
+    : `Refund recorded as ${parts} pending parts, one per payment. Mark each one refunded once the payment provider confirms it.`);
+}
+
 export async function createRefundAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const session = await adminOrNull();
   if (!session) return failed(policyErrorMessage("SST_FORBIDDEN"));

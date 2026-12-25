@@ -60,6 +60,7 @@ for f in supabase/migrations/*.sql; do psql "$TEST_DATABASE_URL" -v ON_ERROR_STO
 psql "$TEST_DATABASE_URL" -f supabase/tests/booking_system.test.sql
 psql "$TEST_DATABASE_URL" -f supabase/tests/payments.test.sql
 psql "$TEST_DATABASE_URL" -f supabase/tests/policy_management.test.sql
+psql "$TEST_DATABASE_URL" -f supabase/tests/split_refunds.test.sql
 ```
 
 Against a Supabase **test** project (never production), skip the stub.

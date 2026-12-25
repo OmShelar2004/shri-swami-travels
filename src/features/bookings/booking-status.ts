@@ -17,7 +17,7 @@ export const BOOKING_STATUSES = [
 ] as const;
 
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
-export type BookingPaymentStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID";
+export type BookingPaymentStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID" | "PARTIALLY_REFUNDED" | "REFUNDED";
 
 /**
  * Allowed transitions. Only creation (→ PENDING_PAYMENT) and hold expiry

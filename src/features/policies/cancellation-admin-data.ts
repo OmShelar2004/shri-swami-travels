@@ -80,7 +80,7 @@ export type CancellationDetail = CancellationSummary & {
   customerDecidedAt: string | null;
   alternativeDeparture: string | null;
   payments: { id: string; status: string; amountPaise: number; providerPaymentId: string | null; capturedAt: string | null }[];
-  refunds: { id: string; status: string; amountPaise: number; providerRefundId: string | null; failureReason: string | null; createdAt: string; completedAt: string | null }[];
+  refunds: { id: string; paymentId: string; status: string; amountPaise: number; providerRefundId: string | null; failureReason: string | null; createdAt: string; completedAt: string | null }[];
 };
 
 type DetailRow = Omit<ListRow, "bookings"> & {
@@ -112,7 +112,7 @@ export async function getCancellationRequest(supabase: SupabaseClient, id: strin
   const [payments, refunds] = await Promise.all([
     supabase.from("payments").select("id, status, amount_paise, provider_payment_id, captured_at")
       .eq("booking_id", row.booking_id).order("created_at"),
-    supabase.from("refunds").select("id, status, amount_paise, provider_refund_id, failure_reason, created_at, completed_at")
+    supabase.from("refunds").select("id, payment_id, status, amount_paise, provider_refund_id, failure_reason, created_at, completed_at")
       .eq("cancellation_request_id", row.id).order("created_at"),
   ]);
   if (payments.error || refunds.error) throw new Error("Payments could not be loaded.");
@@ -142,7 +142,7 @@ export async function getCancellationRequest(supabase: SupabaseClient, id: strin
       providerPaymentId: payment.provider_payment_id, capturedAt: payment.captured_at,
     })),
     refunds: (refunds.data ?? []).map((refund) => ({
-      id: refund.id, status: refund.status, amountPaise: Number(refund.amount_paise), providerRefundId: refund.provider_refund_id,
+      id: refund.id, paymentId: refund.payment_id, status: refund.status, amountPaise: Number(refund.amount_paise), providerRefundId: refund.provider_refund_id,
       failureReason: refund.failure_reason, createdAt: refund.created_at, completedAt: refund.completed_at,
     })),
   };
