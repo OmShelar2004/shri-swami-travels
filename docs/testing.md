@@ -58,9 +58,9 @@ Against a **disposable** plain PostgreSQL 15+ database:
 psql "$TEST_DATABASE_URL" -f supabase/tests/local-auth-stub.sql   # plain PostgreSQL only
 for f in supabase/migrations/*.sql; do psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 psql "$TEST_DATABASE_URL" -f supabase/tests/booking_system.test.sql
+psql "$TEST_DATABASE_URL" -f supabase/tests/split_refunds.test.sql
 psql "$TEST_DATABASE_URL" -f supabase/tests/payments.test.sql
 psql "$TEST_DATABASE_URL" -f supabase/tests/policy_management.test.sql
-psql "$TEST_DATABASE_URL" -f supabase/tests/split_refunds.test.sql
 ```
 
 Against a Supabase **test** project (never production), skip the stub.
