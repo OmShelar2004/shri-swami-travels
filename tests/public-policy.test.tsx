@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testPolicyDocument } from "./support/policy-fixtures";
 
 const state = vi.hoisted(() => ({ rpc: vi.fn(), offline: false, language: "en" as "en" | "hi" | "mr" }));
@@ -25,7 +25,10 @@ beforeEach(() => {
   state.rpc.mockReset();
   state.offline = false;
   state.language = "en";
+  vi.stubEnv("NEXT_PUBLIC_ONLINE_BOOKING_ENABLED", "true");
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("public policy pages", () => {
   it("asks the database only for the published default policy", async () => {
@@ -37,6 +40,14 @@ describe("public policy pages", () => {
   it("shows the fallback, with no percentages, when nothing is published", async () => {
     state.rpc.mockResolvedValue({ data: [], error: null });
     const html = await render(["cancellation", "refund", "company"]);
+    expect(html).toContain("Terms are being finalised.");
+    expect(html).not.toMatch(/\d+%/);
+  });
+
+  it("hides published terms while online booking is off", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ONLINE_BOOKING_ENABLED", "false");
+    state.rpc.mockResolvedValue({ data: [{ document: testPolicyDocument }], error: null });
+    const html = await render(["payment", "cancellation", "refund", "company"]);
     expect(html).toContain("Terms are being finalised.");
     expect(html).not.toMatch(/\d+%/);
   });
