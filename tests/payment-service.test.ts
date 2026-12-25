@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PaymentError } from "@/features/payments/payment-errors";
 import { getRazorpayConfig, type RazorpayConfig } from "@/features/payments/razorpay-config";
 import type { RazorpayGateway, RazorpayOrder, RazorpayPayment } from "@/features/payments/razorpay-gateway";
@@ -195,6 +195,27 @@ describe("confirmCheckoutPayment", () => {
     const result = await confirmCheckoutPayment(confirmDeps());
     expect(result).toEqual({ reference: "SST-ABCD1234", status: "CONFIRMED", needsReview: false });
     expect(repository.recorded).toEqual([expect.objectContaining({ orderId: ORDER, paymentId: PAYMENT, amountPaise: 150_000, source: "CHECKOUT" })]);
+  });
+
+  it("reports a recorded payment for the confirmation email, but not one that needs review", async () => {
+    const reported: string[] = [];
+    const onPaymentRecorded = (reference: string) => void reported.push(reference);
+    await confirmCheckoutPayment({ ...confirmDeps(), onPaymentRecorded });
+    repository.recordResult = "ALREADY_RECORDED";
+    await confirmCheckoutPayment({ ...confirmDeps(), onPaymentRecorded });
+    expect(reported).toEqual(["SST-ABCD1234", "SST-ABCD1234"]);
+    for (const code of ["NEEDS_REVIEW", "DUPLICATE_PAYMENT"] as const) {
+      repository.recordResult = code;
+      await confirmCheckoutPayment({ ...confirmDeps(), onPaymentRecorded });
+    }
+    expect(reported).toHaveLength(2);
+  });
+
+  it("still confirms the payment if the follow-up fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await confirmCheckoutPayment({ ...confirmDeps(), onPaymentRecorded: () => { throw new Error("no email"); } });
+    expect(result.status).toBe("CONFIRMED");
+    log.mockRestore();
   });
 
   it("rejects a forged signature without recording anything", async () => {

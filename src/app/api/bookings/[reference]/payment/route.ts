@@ -24,8 +24,8 @@ export async function POST(request: Request, context: { params: Promise<{ refere
     } catch {
       throw new PaymentError("INVALID_REQUEST");
     }
-    const { customerId, config, gateway, repository } = await getPaymentRequestContext();
-    const result = await confirmCheckoutPayment({ customerId, config, gateway, repository, reference: reference.toUpperCase(), body });
+    const { customerId, config, gateway, repository, onPaymentRecorded } = await getPaymentRequestContext();
+    const result = await confirmCheckoutPayment({ customerId, config, gateway, repository, reference: reference.toUpperCase(), body, onPaymentRecorded });
     return jsonResponse({ payment: { reference: result.reference, status: toApiStatus(result.status), needsReview: result.needsReview } }, 200);
   } catch (error) {
     return paymentErrorResponse(error);

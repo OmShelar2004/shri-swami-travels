@@ -14,11 +14,12 @@ export async function POST(request: Request) {
   try {
     const rawBody = await request.text();
     if (rawBody.length > MAX_WEBHOOK_BYTES) throw new PaymentError("INVALID_REQUEST");
-    const { config, gateway, repository } = await getWebhookContext();
+    const { config, gateway, repository, onPaymentRecorded } = await getWebhookContext();
     await handleRazorpayWebhook({
       config,
       gateway,
       repository,
+      onPaymentRecorded,
       rawBody,
       signature: request.headers.get("x-razorpay-signature"),
       eventId: request.headers.get("x-razorpay-event-id"),

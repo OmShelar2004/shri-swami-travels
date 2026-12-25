@@ -3,6 +3,7 @@ import { isOnlineBookingEnabled } from "@/features/bookings/online-booking";
 import { PaymentError } from "@/features/payments/payment-errors";
 import { getPaymentRequestContext, paymentErrorResponse } from "@/features/payments/payment-http";
 import { createPaymentOrder } from "@/features/payments/payment-service";
+import { getLanguage } from "@/i18n/server";
 
 /**
  * Start paying for the signed-in customer's booking. The amount is whatever the stored
@@ -13,8 +14,9 @@ export async function POST(request: Request, context: { params: Promise<{ refere
   if (!hasAllowedOrigin(request)) return jsonResponse({ error: { code: "FORBIDDEN", message: "This request was rejected." } }, 403);
   try {
     const { reference } = await context.params;
-    const { customerId, config, gateway, repository } = await getPaymentRequestContext();
+    const { customerId, config, gateway, repository, rememberLanguage } = await getPaymentRequestContext();
     const order = await createPaymentOrder({ customerId, config, gateway, repository, reference: reference.toUpperCase() });
+    rememberLanguage(order.reference, await getLanguage());
     return jsonResponse({ order }, 200);
   } catch (error) {
     return paymentErrorResponse(error);
