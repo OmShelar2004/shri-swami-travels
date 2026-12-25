@@ -119,7 +119,9 @@ Customers can read only their own snapshot.
   and the "Request cancellation" form.
 - `/payment-policy`, `/cancellation-policy`, `/terms`: generated from the published GLOBAL
   version (`src/components/published-policy.tsx`). All wording comes from
-  `src/features/policies/policy-terms.tsx`, which only shows the stored values.
+  `src/features/policies/policy-terms.tsx`, which only shows the stored values. While
+  `NEXT_PUBLIC_ONLINE_BOOKING_ENABLED` is not `true`, these pages show the fallback wording
+  instead, so a site connected to a test database never presents test terms as real.
 
 ## Code map
 

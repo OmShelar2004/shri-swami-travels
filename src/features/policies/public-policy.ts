@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { isOnlineBookingEnabled } from "@/features/bookings/online-booking";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { PolicyDocument } from "./policy-model";
 
@@ -7,9 +8,12 @@ import type { PolicyDocument } from "./policy-model";
  * policy pages. Read through `resolve_policy_version`, which visitors may call; drafts and
  * archived versions are never returned. Returns null when nothing is published yet or the
  * database cannot be reached, so the pages fall back to "terms being finalised" wording
- * instead of showing unapproved terms or an error.
+ * instead of showing unapproved terms or an error. Also returns null while online booking is
+ * off: nobody can book under these terms yet, and the site may be using a test database whose
+ * published version is not the owner's final policy.
  */
 export const getPublishedDefaultPolicy = cache(async (): Promise<PolicyDocument | null> => {
+  if (!isOnlineBookingEnabled()) return null;
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.rpc("resolve_policy_version", { p_package_id: null, p_departure_id: null });
