@@ -174,14 +174,22 @@ function assertMatchesOrder(payment: RazorpayPayment, stored: StoredPayment) {
   }
 }
 
-/** Captures an authorised payment (for accounts without automatic capture). */
+/**
+ * Captures an authorised payment (for accounts without automatic capture). Razorpay refuses the
+ * capture if the payment was captured in the meantime (automatic capture, or a webhook that
+ * still says "authorized"), so on failure its current state decides.
+ */
 async function ensureCaptured(gateway: RazorpayGateway, payment: RazorpayPayment, stored: StoredPayment) {
-  if (payment.status === "authorized") {
-    const captured = await gateway.capturePayment(payment.id, stored.amountPaise);
-    assertMatchesOrder(captured, stored);
-    return captured;
+  if (payment.status !== "authorized") return payment;
+  let latest: RazorpayPayment;
+  try {
+    latest = await gateway.capturePayment(payment.id, stored.amountPaise);
+  } catch (error) {
+    latest = await gateway.fetchPayment(payment.id);
+    if (latest.status === "authorized") throw error;
   }
-  return payment;
+  assertMatchesOrder(latest, stored);
+  return latest;
 }
 
 export type ConfirmedPayment = { reference: string; status: BookingStatus; needsReview: boolean };
