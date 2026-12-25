@@ -56,7 +56,24 @@ export interface PaymentRepository {
   markWebhookEvent(eventId: string, result: { processed: boolean; error: string | null }): Promise<void>;
 }
 
+/** Told about each booking whose payment is safely recorded, e.g. to email the customer. */
+export type OnPaymentRecorded = (bookingReference: string) => void;
+
 type Deps = { repository: PaymentRepository; gateway: RazorpayGateway; config: RazorpayConfig };
+
+/**
+ * Also runs for a payment that was already recorded, so a repeat report can finish a
+ * confirmation email that failed the first time. Never lets a problem there fail the payment.
+ */
+function reportRecordedPayment(result: RecordPaymentResult, onPaymentRecorded: OnPaymentRecorded | undefined) {
+  if (!onPaymentRecorded || !result.bookingReference) return;
+  if (result.code !== "RECORDED" && result.code !== "ALREADY_RECORDED") return;
+  try {
+    onPaymentRecorded(result.bookingReference);
+  } catch (error) {
+    console.error("Payment follow-up failed", error instanceof Error ? error.name : "unknown error");
+  }
+}
 
 function requireCustomer(customerId: string | null) {
   if (!customerId) throw new PaymentError("UNAUTHENTICATED");
@@ -174,7 +191,7 @@ export type ConfirmedPayment = { reference: string; status: BookingStatus; needs
  * checks the signature, then asks Razorpay for the payment and checks order and amount.
  */
 export async function confirmCheckoutPayment(
-  input: Deps & { customerId: string | null; reference: string; body: unknown },
+  input: Deps & { customerId: string | null; reference: string; body: unknown; onPaymentRecorded?: OnPaymentRecorded },
 ): Promise<ConfirmedPayment> {
   const customerId = requireCustomer(input.customerId);
   const parsed = checkoutResultSchema.safeParse(input.body);
@@ -204,6 +221,7 @@ export async function confirmCheckoutPayment(
   if (result.code === "AMOUNT_MISMATCH" || result.code === "UNKNOWN_ORDER" || !result.status) {
     throw new PaymentError("PAYMENT_NOT_VERIFIED");
   }
+  reportRecordedPayment(result, input.onPaymentRecorded);
   return {
     reference: booking.reference,
     status: result.status,
@@ -218,7 +236,7 @@ type WebhookPayment = { id?: unknown; order_id?: unknown; amount?: unknown; curr
  * checkout callback reaches us. Each event is stored once and applied idempotently.
  */
 export async function handleRazorpayWebhook(
-  input: Deps & { rawBody: string; signature: string | null; eventId: string | null },
+  input: Deps & { rawBody: string; signature: string | null; eventId: string | null; onPaymentRecorded?: OnPaymentRecorded },
 ): Promise<{ handled: boolean }> {
   const webhookSecret = input.config.webhookSecret;
   if (!webhookSecret) throw new PaymentError("PAYMENTS_UNAVAILABLE");
@@ -255,7 +273,7 @@ export async function handleRazorpayWebhook(
         assertMatchesOrder(payment, stored);
         payment = await ensureCaptured(input.gateway, payment, stored);
         if (payment.status === "captured") {
-          await input.repository.recordPayment({
+          const result = await input.repository.recordPayment({
             orderId: payment.order_id!,
             paymentId: payment.id,
             amountPaise: payment.amount,
@@ -263,6 +281,7 @@ export async function handleRazorpayWebhook(
             payload: entity,
             source: "WEBHOOK",
           });
+          reportRecordedPayment(result, input.onPaymentRecorded);
         }
       }
     }

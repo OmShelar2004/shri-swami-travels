@@ -1,6 +1,8 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { jsonResponse } from "@/features/bookings/booking-http";
+import { queueBookingEmail, rememberBookingLanguage } from "@/features/emails/queue-booking-email";
+import type { Language } from "@/i18n/language";
 import { PaymentError } from "./payment-errors";
 import { getRazorpayConfig } from "./razorpay-config";
 import { createRazorpayGateway } from "./razorpay-gateway";
@@ -14,11 +16,14 @@ export async function getPaymentRequestContext() {
   const config = getRazorpayConfig();
   const customer = await createSupabaseServerClient();
   const { data, error } = await customer.auth.getUser();
+  const admin = createSupabaseAdminClient();
   return {
     customerId: error || !data.user ? null : data.user.id,
     config,
     gateway: createRazorpayGateway(config),
-    repository: createSupabasePaymentRepository({ admin: createSupabaseAdminClient(), customer }),
+    repository: createSupabasePaymentRepository({ admin, customer }),
+    onPaymentRecorded: (reference: string) => queueBookingEmail(admin, reference),
+    rememberLanguage: (reference: string, language: Language) => rememberBookingLanguage(admin, reference, language),
   };
 }
 
@@ -30,6 +35,7 @@ export async function getWebhookContext() {
     config,
     gateway: createRazorpayGateway(config),
     repository: createSupabasePaymentRepository({ admin, customer: admin }),
+    onPaymentRecorded: (reference: string) => queueBookingEmail(admin, reference),
   };
 }
 
