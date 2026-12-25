@@ -195,7 +195,8 @@ in `docs/architecture.md`.
 - Only a Supabase **test** project (`shri-swami-travels-test`) has been migrated. No
   production Supabase project exists yet, and the website is not yet connected to one.
 - The admin UI shows bookings, departures and enquiries and manages policies,
-  cancellations and refunds; it cannot yet edit packages, prices or departures. There is no Razorpay integration, webhook, or payment collection yet, so
+  cancellations and refunds. It adds group departure dates and closes or reopens
+  them for booking, but cannot yet edit an existing date. There is no Razorpay integration, webhook, or payment collection yet, so
   online booking stays switched off in production and refunds cannot be recorded until
   payments exist.
 - The two policy-management migrations and the admin-dashboard migration are not yet
@@ -205,9 +206,10 @@ in `docs/architecture.md`.
 - The booking/inventory SQL passes its integration tests on plain PostgreSQL 16 and on
   the Supabase test project. The website pages and email sign-in have not yet been tried
   end to end against that project.
-- New departures get their seat-inventory row automatically, but each package still
-  needs an active `package_pricing_rules` row (entered in Supabase) before it can be
-  booked. There is no admin screen for this yet.
+- Group dates added at `/admin/departures` get their seat count and price automatically. This
+  needs `20261225120000_admin_group_departures.sql`; until it is applied, adding a date shows
+  a setup message. A departure entered directly in Supabase still needs an active
+  `package_pricing_rules` row before it can be booked.
 - Table `created_at`/`updated_at` defaults use `timezone('utc', now())`, so the
   database timezone must stay UTC (the Supabase default).
 - Existing package descriptions, promotional prices, dates, legal pages, and

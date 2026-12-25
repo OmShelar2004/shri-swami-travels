@@ -36,7 +36,13 @@ Vitest provides unit and component-test support. Playwright end-to-end tests wil
 - `tests/admin-dashboard.test.ts`: admin search text is cleaned before it reaches a database filter
   (including Hindi/Marathi names), India-time day boundaries, lapsed holds, filters and paging.
 
+- `tests/admin-departures.test.ts`: the "add a group date" form checks, friendly errors, and who may use the actions.
+
 ## Database integration tests
+
+`supabase/tests/admin_group_departures.test.sql` covers group dates added in the admin area: who may
+add them, limits, duplicates, the seat row and price they create, closing and reopening, and a
+customer booking at the added price. Run it like the other files.
 
 `supabase/tests/policy_management.test.sql` covers policy versioning: drafts never apply, only
 admins edit and only owners publish, publishing checks (approval note, no back-dating, complete
