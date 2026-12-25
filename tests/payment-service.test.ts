@@ -307,4 +307,14 @@ describe("handleRazorpayWebhook", () => {
     await expectPaymentError(deliver(event({ status: "authorized" })), "PAYMENTS_UNAVAILABLE");
     expect(repository.events.get("evt_1")).toEqual({ processed: false, error: "PAYMENTS_UNAVAILABLE" });
   });
+
+  it("accepts an authorized event when Razorpay has already captured the payment", async () => {
+    gateway.capturePayment = async (paymentId) => {
+      gateway.payments.set(paymentId, { id: paymentId, order_id: ORDER, amount: 150_000, currency: "INR", status: "captured" });
+      throw new PaymentError("PAYMENTS_UNAVAILABLE");
+    };
+    await deliver(event({ status: "authorized" }));
+    expect(repository.recorded).toHaveLength(1);
+    expect(repository.events.get("evt_1")).toEqual({ processed: true, error: null });
+  });
 });
